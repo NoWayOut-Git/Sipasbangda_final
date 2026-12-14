@@ -1,0 +1,165 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * @property CI_DB_query_builder $db
+ * @property CI_Input $input
+ * @property CI_Loader $load
+ */
+class Monitoring extends MY_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->database();
+        $this->load->helper(['url', 'form', 'security']);
+    }
+
+    public function index()
+    {
+        $currentTab   = $this->input->get('tab', TRUE) === 'sk' ? 'sk' : 'sm';
+        $q            = trim((string) $this->input->get('q', TRUE));
+        $filterStatus = trim((string) $this->input->get('status', TRUE));
+        $filterUnit   = (int) $this->input->get('unit_id', TRUE);
+
+        $unitsList = $this->db
+            ->select('id, unit_code, unit_name')
+            ->from('_units')
+            ->where('is_active', 1)
+            ->order_by('unit_name', 'ASC')
+            ->get()
+            ->result_array();
+
+        $smTargets = $this->_getSmTargets(
+            $q,
+            $currentTab === 'sm' ? $filterStatus : '',
+            $currentTab === 'sm' ? $filterUnit : 0
+        );
+
+        $skList = $this->_getSkList(
+            $q,
+            $currentTab === 'sk' ? $filterStatus : '',
+            $currentTab === 'sk' ? $filterUnit : 0
+        );
+
+        $activeStatusOptions = ($currentTab === 'sk')
+            ? ['DRAFT', 'MENUNGGU_VERIFIKASI', 'DISETUJUI', 'TERKIRIM', 'SELESAI', 'DIBATALKAN']
+            : ['BELUM_DITERIMA', 'DITERIMA', 'DIPROSES', 'MENUNGGU_TINDAK_LANJUT', 'SELESAI', 'DITUTUP', 'DIBATALKAN'];
+
+        $buildTabUrl = static function (string $tab) use ($q, $filterStatus, $filterUnit): string {
+            $params = ['tab' => $tab];
+            if ($q !== '') {
+                $params['q'] = $q;
+            }
+            if ($filterUnit > 0) {
+                $params['unit_id'] = $filterUnit;
+            }
+            return site_url('monitoring?' . http_build_query($params));
+        };
+
+        $data = [
+            'currentTab'          => $currentTab,
+            'q'                   => $q,
+            'filterStatus'        => $filterStatus,
+            'filterUnit'          => $filterUnit,
+            'unitsList'           => $unitsList,
+            'activeStatusOptions' => $activeStatusOptions,
+            'smTargets'           => $smTargets,
+            'skList'              => $skList,
+            'buildTabUrl'         => $buildTabUrl,
+        ];
+
+        $this->render('monitoring', $data);
+    }
+
+    public function riwayat()
+    {
+        $jenis = $this->input->get('jenis', TRUE) === 'sk' ? 'sk' : 'sm';
+        $q     = trim((string) $this->input->get('q', TRUE));
+
+        $data = [
+            'jenis' => $jenis,
+            'q'     => $q,
+        ];
+
+        $this->render('monitoring_riwayat', $data);
+    }
+
+    private function _getSmTargets(string $q, string $filterStatus, int $filterUnit): array
+    {
+        $this->db->select("
+            dt.id,
+            dt.disposisi_id,
+            dt.unit_id,
+            dt.batas_waktu,
+            dt.status AS status_target,
+            dt.catatan AS catatan_target,
+            d.tingkat_pemberi_arahan,
+            sm.nomor_agenda,
+            sm.nomor_surat,
+            sm.perihal,
+            u.unit_name,
+            (SELECT COUNT(*) FROM _monitoring_updates mu WHERE mu.disposisi_tujuan_id = dt.id) AS count_updates
+        ", FALSE);
+        $this->db->from('_disposisi_tujuan dt');
+        $this->db->join('_disposisi d', 'd.id = dt.disposisi_id', 'inner');
+        $this->db->join('_surat_masuk sm', 'sm.id = d.surat_masuk_id', 'inner');
+        $this->db->join('_units u', 'u.id = dt.unit_id', 'left');
+
+        if ($filterStatus !== '') {
+            $this->db->where('dt.status', $filterStatus);
+        }
+        if ($filterUnit > 0) {
+            $this->db->where('dt.unit_id', $filterUnit);
+        }
+        if ($q !== '') {
+            $this->db->group_start()
+                ->like('sm.nomor_agenda', $q)
+                ->or_like('sm.nomor_surat', $q)
+                ->or_like('sm.perihal', $q)
+                ->or_like('u.unit_name', $q)
+                ->or_like('d.tingkat_pemberi_arahan', $q)
+                ->group_end();
+        }
+
+        $this->db->order_by('dt.id', 'DESC');
+        return $this->db->get()->result_array();
+    }
+
+    private function _getSkList(string $q, string $filterStatus, int $filterUnit): array
+    {
+        $this->db->select("
+            sk.id,
+            sk.nomor_agenda,
+            sk.nomor_surat,
+            sk.nomor_nota_dinas,
+            sk.tanggal_nota_dinas,
+            sk.perihal,
+            sk.status,
+            sk.keterangan,
+            u.unit_name AS nama_direktorat,
+            (SELECT COUNT(*) FROM _surat_keluar_status_histories h WHERE h.surat_keluar_id = sk.id) AS count_histories
+        ", FALSE);
+        $this->db->from('_surat_keluar sk');
+        $this->db->join('_units u', 'u.id = sk.unit_pengolah_id', 'left');
+
+        if ($filterStatus !== '') {
+            $this->db->where('sk.status', $filterStatus);
+        }
+        if ($filterUnit > 0) {
+            $this->db->where('sk.unit_pengolah_id', $filterUnit);
+        }
+        if ($q !== '') {
+            $this->db->group_start()
+                ->like('sk.nomor_agenda', $q)
+                ->or_like('sk.nomor_surat', $q)
+                ->or_like('sk.nomor_nota_dinas', $q)
+                ->or_like('sk.perihal', $q)
+                ->or_like('u.unit_name', $q)
+                ->group_end();
+        }
+
+        $this->db->order_by('sk.id', 'DESC');
+        return $this->db->get()->result_array();
+    }
+}
