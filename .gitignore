@@ -6,9 +6,12 @@ application/cache/*
 application/logs/*
 !application/logs/index.html
 
+storage/uploads/*
+
 !application/*/.htaccess
 
 application/config/*
+index.php
 
 composer.lock
 tests/mocks/database/ci_test.sqlite
