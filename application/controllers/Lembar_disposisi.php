@@ -47,7 +47,7 @@ class Lembar_disposisi extends MY_Controller
             $selectedSmId = 0;
         }
 
-        $unitsEselon2 = $this->db->order_by('id', 'ASC')->get('_units')->result_array();
+        $unitsEselon2 = $this->db->order_by('id', 'ASC')->get('units')->result_array();
 
         $this->render('lembar_disposisi', [
             'selectedSmId'      => $selectedSmId,

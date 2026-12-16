@@ -15,7 +15,7 @@ class User_model extends CI_Model
     public function get_roles(): array
     {
         return $this->db->query(
-            "SELECT * FROM _roles ORDER BY id ASC"
+            "SELECT * FROM roles ORDER BY id ASC"
         )->result_array();
     }
 
@@ -25,7 +25,7 @@ class User_model extends CI_Model
             return NULL;
         }
         $row = $this->db->query(
-            "SELECT * FROM _users WHERE id = ? LIMIT 1",
+            "SELECT * FROM users WHERE id = ? LIMIT 1",
             [$id]
         )->row_array();
         return $row ?: NULL;
@@ -37,7 +37,7 @@ class User_model extends CI_Model
             return [];
         }
         $rows = $this->db->query(
-            "SELECT role_id FROM _user_roles WHERE user_id = ?",
+            "SELECT role_id FROM user_roles WHERE user_id = ?",
             [$userId]
         )->result_array();
         return array_map(static fn(array $r): int => (int) $r['role_id'], $rows);
@@ -49,13 +49,13 @@ class User_model extends CI_Model
             "SELECT u.*,
                     un.unit_name,
                     COALESCE(ur_agg.role_codes, '') AS role_codes
-             FROM _users u
-             LEFT JOIN _units un ON un.id::text = u.unit_id::text
+             FROM users u
+             LEFT JOIN units un ON un.id::text = u.unit_id::text
              LEFT JOIN (
                  SELECT ur.user_id::text AS uid_key,
                         STRING_AGG(DISTINCT r.role_code::text, ',') AS role_codes
-                 FROM _user_roles ur
-                 JOIN _roles r ON r.id::text = ur.role_id::text
+                 FROM user_roles ur
+                 JOIN roles r ON r.id::text = ur.role_id::text
                  GROUP BY ur.user_id::text
              ) ur_agg ON ur_agg.uid_key = u.id::text
              ORDER BY u.id DESC"
@@ -75,7 +75,7 @@ class User_model extends CI_Model
             'is_active'     => '1',
         ];
 
-        if ($this->db->insert('_users', $insertData) === FALSE) {
+        if ($this->db->insert('users', $insertData) === FALSE) {
             $this->db->trans_rollback();
             return FALSE;
         }
@@ -83,7 +83,7 @@ class User_model extends CI_Model
         $newId = (int) $this->db->insert_id();
         if ($newId <= 0) {
             $row = $this->db->query(
-                "SELECT id FROM _users WHERE username = ? ORDER BY id DESC LIMIT 1",
+                "SELECT id FROM users WHERE username = ? ORDER BY id DESC LIMIT 1",
                 [$data['username']]
             )->row_array();
             $newId = (int) ($row['id'] ?? 0);
@@ -113,7 +113,7 @@ class User_model extends CI_Model
 
         $this->db->trans_begin();
 
-        $ok = $this->db->where('id', $userId)->update('_users', [
+        $ok = $this->db->where('id', $userId)->update('users', [
             'name'     => $data['name'],
             'username' => $data['username'],
             'email'    => $data['email'] !== '' ? $data['email'] : NULL,
@@ -144,7 +144,7 @@ class User_model extends CI_Model
         }
         $current = (string) ($user['is_active'] ?? '1');
         $next    = in_array($current, ['1', 'true', 't', 'TRUE', 'Y', 'y'], TRUE) ? '0' : '1';
-        return $this->db->where('id', $userId)->update('_users', ['is_active' => $next]) !== FALSE;
+        return $this->db->where('id', $userId)->update('users', ['is_active' => $next]) !== FALSE;
     }
 
     public function update_password(int $userId, string $passwordHash): bool
@@ -152,12 +152,12 @@ class User_model extends CI_Model
         if ($userId <= 0 || $passwordHash === '') {
             return FALSE;
         }
-        return $this->db->where('id', $userId)->update('_users', ['password_hash' => $passwordHash]) !== FALSE;
+        return $this->db->where('id', $userId)->update('users', ['password_hash' => $passwordHash]) !== FALSE;
     }
 
     private function _sync_roles(int $userId, array $roleIds): void
     {
-        $this->db->query("DELETE FROM _user_roles WHERE user_id::text = ?", [(string) $userId]);
+        $this->db->query("DELETE FROM user_roles WHERE user_id::text = ?", [(string) $userId]);
 
         $cleanIds = [];
         foreach ($roleIds as $rid) {
@@ -168,7 +168,7 @@ class User_model extends CI_Model
         }
 
         foreach ($cleanIds as $rid) {
-            $this->db->insert('_user_roles', [
+            $this->db->insert('user_roles', [
                 'user_id' => $userId,
                 'role_id' => $rid,
             ]);

@@ -46,7 +46,7 @@ class Tracking_model extends CI_Model
 
         $rows = $this->_run("
             SELECT id, nomor_agenda, nomor_surat, tanggal_surat, tanggal_terima, asal_nama, perihal, status, updated_at
-            FROM _surat_masuk
+            FROM surat_masuk
             WHERE COALESCE(sifat_surat, '') NOT IN ('RAHASIA', 'SANGAT_RAHASIA')
               AND (
                    nomor_agenda ILIKE ? ESCAPE '!'
@@ -80,8 +80,8 @@ class Tracking_model extends CI_Model
             SELECT sk.id, sk.nomor_agenda, sk.nomor_nota_dinas, sk.nomor_surat, sk.tanggal_nota_dinas, sk.tujuan_nama,
                    sk.perihal, sk.status, sk.updated_at, sk.created_at,
                    up.unit_name AS nama_direktorat, up.unit_code AS kode_direktorat
-            FROM _surat_keluar sk
-            LEFT JOIN _units up ON up.id = sk.unit_pengolah_id
+            FROM surat_keluar sk
+            LEFT JOIN units up ON up.id = sk.unit_pengolah_id
             WHERE COALESCE(sk.sifat_surat, '') NOT IN ('RAHASIA', 'SANGAT_RAHASIA')
               AND (
                    sk.nomor_agenda     ILIKE ? ESCAPE '!'
@@ -160,7 +160,7 @@ class Tracking_model extends CI_Model
     protected function _linimasa_surat_masuk(array $chosen)
     {
         $smRow = $this->_run(
-            'SELECT nomor_agenda, nomor_agenda_sesditjen, tanggal_terima, created_at FROM _surat_masuk WHERE id = ?',
+            'SELECT nomor_agenda, nomor_agenda_sesditjen, tanggal_terima, created_at FROM surat_masuk WHERE id = ?',
             [(int) $chosen['id']]
         )->row_array();
         if (!$smRow) $smRow = [];
@@ -187,7 +187,7 @@ class Tracking_model extends CI_Model
 
         $dispRows = $this->_run(
             'SELECT id, tingkat_pemberi_arahan, tanggal_disposisi, nomor_agenda_sesditjen
-             FROM _disposisi WHERE surat_masuk_id = ? ORDER BY tanggal_disposisi ASC, id ASC',
+             FROM disposisi WHERE surat_masuk_id = ? ORDER BY tanggal_disposisi ASC, id ASC',
             [(int) $chosen['id']]
         )->result_array();
 
@@ -196,8 +196,8 @@ class Tracking_model extends CI_Model
             $ids = array_map('intval', array_column($dispRows, 'id'));
             $rowsT = $this->_run("
                 SELECT dt.disposisi_id, u.unit_name, dt.tanggal_distribusi, dt.metode_distribusi, dt.tanggal_konfirmasi_terima
-                FROM _disposisi_tujuan dt
-                JOIN _units u ON u.id = dt.unit_id
+                FROM disposisi_tujuan dt
+                JOIN units u ON u.id = dt.unit_id
                 WHERE dt.disposisi_id IN ?
                 ORDER BY dt.id ASC
             ", [$ids])->result_array();
@@ -241,11 +241,11 @@ class Tracking_model extends CI_Model
                 mu.catatan,
                 u.unit_name AS unit_terkait,
                 usr.name AS nama_petugas
-            FROM _monitoring_updates mu
-            JOIN _disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
-            JOIN _units u ON u.id = dt.unit_id
-            JOIN _disposisi d ON d.id = dt.disposisi_id
-            LEFT JOIN _users usr ON usr.id = mu.dicatat_oleh
+            FROM monitoring_updates mu
+            JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
+            JOIN units u ON u.id = dt.unit_id
+            JOIN disposisi d ON d.id = dt.disposisi_id
+            LEFT JOIN users usr ON usr.id = mu.dicatat_oleh
             WHERE d.surat_masuk_id = ?
             ORDER BY mu.tanggal_informasi ASC, mu.id ASC
         ", [(int) $chosen['id']])->result_array();
@@ -279,10 +279,10 @@ class Tracking_model extends CI_Model
                 kh.keterangan AS catatan,
                 up.unit_name AS unit_terkait,
                 usr.name AS nama_petugas
-            FROM _surat_keluar_keterangan_histories kh
-            JOIN _surat_keluar sk ON sk.id = kh.surat_keluar_id
-            LEFT JOIN _units up ON up.id = sk.unit_pengolah_id
-            LEFT JOIN _users usr ON usr.id = kh.created_by
+            FROM surat_keluar_keterangan_histories kh
+            JOIN surat_keluar sk ON sk.id = kh.surat_keluar_id
+            LEFT JOIN units up ON up.id = sk.unit_pengolah_id
+            LEFT JOIN users usr ON usr.id = kh.created_by
             WHERE kh.surat_keluar_id = ?
             ORDER BY kh.created_at ASC, kh.id ASC
         ", [(int) $chosen['id']])->result_array();

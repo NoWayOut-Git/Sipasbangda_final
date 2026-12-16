@@ -297,5 +297,3 @@ class Dashboard_model extends CI_Model {
         return (int)array_shift($row);
     }
 }
-
-?>

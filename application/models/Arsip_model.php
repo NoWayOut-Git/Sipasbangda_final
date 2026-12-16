@@ -42,9 +42,9 @@ class Arsip_model extends CI_Model
 
     // Tabel berkas per jenis (nama tetap/aman, tidak berasal dari input)
     protected $_peta = [
-        'SURAT_MASUK'  => ['tabel' => '_surat_masuk_files',      'fk' => 'surat_masuk_id',      'induk' => '_surat_masuk',        'versi' => TRUE,  'tak_ada' => 'Surat masuk tidak ditemukan.'],
-        'SURAT_KELUAR' => ['tabel' => '_surat_keluar_files',     'fk' => 'surat_keluar_id',     'induk' => '_surat_keluar',       'versi' => TRUE,  'tak_ada' => 'Surat keluar tidak ditemukan.'],
-        'MONITORING'   => ['tabel' => '_monitoring_update_files', 'fk' => 'monitoring_update_id', 'induk' => '_monitoring_updates', 'versi' => FALSE, 'tak_ada' => 'Riwayat monitoring tidak ditemukan.'],
+        'SURAT_MASUK'  => ['tabel' => 'surat_masuk_files',      'fk' => 'surat_masuk_id',      'induk' => 'surat_masuk',        'versi' => TRUE,  'tak_ada' => 'Surat masuk tidak ditemukan.'],
+        'SURAT_KELUAR' => ['tabel' => 'surat_keluar_files',     'fk' => 'surat_keluar_id',     'induk' => 'surat_keluar',       'versi' => TRUE,  'tak_ada' => 'Surat keluar tidak ditemukan.'],
+        'MONITORING'   => ['tabel' => 'monitoring_update_files', 'fk' => 'monitoring_update_id', 'induk' => 'monitoring_updates', 'versi' => FALSE, 'tak_ada' => 'Riwayat monitoring tidak ditemukan.'],
     ];
 
     public function __construct()
@@ -73,7 +73,7 @@ class Arsip_model extends CI_Model
      */
     public function get_dropdown_surat_masuk($limit = 300)
     {
-        return $this->_run("SELECT id, nomor_agenda, perihal, sifat_surat FROM _surat_masuk
+        return $this->_run("SELECT id, nomor_agenda, perihal, sifat_surat FROM surat_masuk
                             WHERE status <> 'DIBATALKAN' ORDER BY id DESC LIMIT " . (int) $limit)->result_array();
     }
 
@@ -83,7 +83,7 @@ class Arsip_model extends CI_Model
      */
     public function get_dropdown_surat_keluar($limit = 300)
     {
-        return $this->_run("SELECT id, nomor_agenda, perihal, sifat_surat FROM _surat_keluar
+        return $this->_run("SELECT id, nomor_agenda, perihal, sifat_surat FROM surat_keluar
                             WHERE status <> 'DIBATALKAN' ORDER BY id DESC LIMIT " . (int) $limit)->result_array();
     }
 
@@ -95,11 +95,11 @@ class Arsip_model extends CI_Model
     {
         return $this->_run("
             SELECT mu.id, sm.nomor_agenda, u.unit_name, mu.tanggal_informasi
-            FROM _monitoring_updates mu
-            JOIN _disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
-            JOIN _units u ON u.id = dt.unit_id
-            JOIN _disposisi d ON d.id = dt.disposisi_id
-            JOIN _surat_masuk sm ON sm.id = d.surat_masuk_id
+            FROM monitoring_updates mu
+            JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
+            JOIN units u ON u.id = dt.unit_id
+            JOIN disposisi d ON d.id = dt.disposisi_id
+            JOIN surat_masuk sm ON sm.id = d.surat_masuk_id
             ORDER BY mu.id DESC LIMIT " . (int) $limit)->result_array();
     }
 
@@ -170,9 +170,9 @@ class Arsip_model extends CI_Model
                    sm.sifat_surat::text AS sifat_surat,
                    sm.nomor_surat::text AS nomor_surat,
                    sm.asal_nama::text AS asal,
-                   (SELECT STRING_AGG(DISTINCT d.nomor_agenda_sesditjen::text, ' ') FROM _disposisi d WHERE d.surat_masuk_id = sm.id)::text AS no_agenda_sesditjen
-            FROM _surat_masuk_files f
-            JOIN _surat_masuk sm ON sm.id = f.surat_masuk_id
+                   (SELECT STRING_AGG(DISTINCT d.nomor_agenda_sesditjen::text, ' ') FROM disposisi d WHERE d.surat_masuk_id = sm.id)::text AS no_agenda_sesditjen
+            FROM surat_masuk_files f
+            JOIN surat_masuk sm ON sm.id = f.surat_masuk_id
             UNION ALL
             SELECT 'SURAT_KELUAR'::text,
                    f.id::text,
@@ -187,8 +187,8 @@ class Arsip_model extends CI_Model
                    sk.nomor_nota_dinas::text,
                    NULL::text,
                    NULL::text
-            FROM _surat_keluar_files f
-            JOIN _surat_keluar sk ON sk.id = f.surat_keluar_id
+            FROM surat_keluar_files f
+            JOIN surat_keluar sk ON sk.id = f.surat_keluar_id
             UNION ALL
             SELECT 'MONITORING'::text,
                    f.id::text,
@@ -203,12 +203,12 @@ class Arsip_model extends CI_Model
                    sm.nomor_surat::text,
                    sm.asal_nama::text,
                    NULL::text
-            FROM _monitoring_update_files f
-            JOIN _monitoring_updates mu ON mu.id = NULLIF(regexp_replace(f.monitoring_update_id::text, '\D', '', 'g'), '')::smallint
-            JOIN _disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
-            JOIN _units u ON u.id = dt.unit_id
-            JOIN _disposisi d ON d.id = dt.disposisi_id
-            JOIN _surat_masuk sm ON sm.id = d.surat_masuk_id
+            FROM monitoring_update_files f
+            JOIN monitoring_updates mu ON mu.id = NULLIF(regexp_replace(f.monitoring_update_id::text, '\D', '', 'g'), '')::smallint
+            JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
+            JOIN units u ON u.id = dt.unit_id
+            JOIN disposisi d ON d.id = dt.disposisi_id
+            JOIN surat_masuk sm ON sm.id = d.surat_masuk_id
         ) arsip $whereSql ORDER BY created_at DESC LIMIT " . (int) $limit;
 
         return $this->_run($sql, $p ?: FALSE)->result_array();

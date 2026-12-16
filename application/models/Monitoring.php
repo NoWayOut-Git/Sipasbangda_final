@@ -229,6 +229,3 @@ class Monitoring extends CI_Model{
 
 
 }
-
-
-?>

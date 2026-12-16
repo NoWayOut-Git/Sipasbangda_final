@@ -53,11 +53,8 @@ class Auth extends CI_Controller
                 ->where('username', $identity)
                 ->or_where('email', $identity)
             ->group_end()
-            ->group_start()
-                ->where('deleted_at IS NULL', NULL, FALSE)
-                ->or_where('deleted_at', '')
-            ->group_end()
-            ->get('_users')
+            ->where('deleted_at IS NULL', NULL, FALSE)
+            ->get('users')
             ->row_array();
 
         if (!$user || (int) ($user['is_active'] ?? 0) !== 1) {
@@ -76,11 +73,13 @@ class Auth extends CI_Controller
             return;
         }
 
+        $now = date('Y-m-d H:i:s');
+
         $this->db
             ->where('id', $user['id'])
-            ->update('_users', [
-                'last_login_at' => date('Y-m-d H:i:s'),
-                'updated_at'    => date('Y-m-d H:i:s'),
+            ->update('users', [
+                'last_login_at' => $now,
+                'updated_at'    => $now,
             ]);
 
         $this->session->set_userdata([
@@ -101,8 +100,3 @@ class Auth extends CI_Controller
         redirect('auth');
     }
 }
-
-
-
-
-?>

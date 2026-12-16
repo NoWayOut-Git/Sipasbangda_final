@@ -39,7 +39,7 @@ class Users extends MY_Controller
         $editUser        = $editId > 0 ? $this->User_model->find($editId) : NULL;
         $editUserRoleIds = $editUser ? $this->User_model->get_role_ids((int) $editUser['id']) : [];
 
-        $unitsList = $this->db->where('is_active', 1)->order_by('unit_name', 'ASC')->get('_units')->result_array();
+        $unitsList = $this->db->where('is_active', 1)->order_by('unit_name', 'ASC')->get('units')->result_array();
         $ulaUnitId = 0;
         foreach ($unitsList as $un) {
             if (stripos((string) ($un['unit_code'] ?? ''), 'ULA') !== FALSE || stripos((string) ($un['unit_name'] ?? ''), 'ULA') !== FALSE) {

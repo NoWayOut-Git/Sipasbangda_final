@@ -161,13 +161,13 @@ class Surat_masuk extends MY_Controller
                     try {
                         $this->db->where_in('entity_type', ['DISPOSISI', 'DISPOSISI_TUJUAN'])
                             ->where('entity_id', $dispId)
-                            ->delete('_notifications');
+                            ->delete('notifications');
                         $this->db->where('disposisi_id', $dispId)
-                            ->delete('_disposisi_tujuan');
+                            ->delete('disposisi_tujuan');
                         $this->db->where('parent_disposisi_id', $dispId)
-                            ->update('_disposisi', ['parent_disposisi_id' => NULL]);
+                            ->update('disposisi', ['parent_disposisi_id' => NULL]);
                         $this->db->where('id', $dispId)
-                            ->delete('_disposisi');
+                            ->delete('disposisi');
                         $this->db->trans_commit();
                         $this->session->set_flashdata('success', 'Disposisi berhasil dihapus.');
                     } catch (Throwable $e) {

@@ -29,7 +29,7 @@ class Surat_keluar_model extends CI_Model {
 
         [$agenda, $year, $seq] = $this->Agenda_model->generate_sk($unit['unit_code']);
 
-        $this->db->insert('_surat_keluar', [
+        $this->db->insert('surat_keluar', [
             'nomor_agenda'       => $agenda,
             'tahun_agenda'       => $year,
             'urutan_agenda'      => $seq,
@@ -59,7 +59,7 @@ class Surat_keluar_model extends CI_Model {
     }
 
     public function add_status_history($sk_id, $status_lama, $status_baru, $keterangan, $user_id) {
-        return $this->db->insert('_surat_keluar_status_histories', [
+        return $this->db->insert('surat_keluar_status_histories', [
             'surat_keluar_id' => (int)$sk_id,
             'status_lama'     => $status_lama,
             'status_baru'     => $status_baru,
@@ -69,7 +69,7 @@ class Surat_keluar_model extends CI_Model {
     }
 
     public function add_keterangan_history($sk_id, $keterangan, $user_id) {
-        return $this->db->insert('_surat_keluar_keterangan_histories', [
+        return $this->db->insert('surat_keluar_keterangan_histories', [
             'surat_keluar_id' => (int)$sk_id,
             'keterangan'      => $keterangan,
             'created_by'      => (int)$user_id,
@@ -82,9 +82,9 @@ class Surat_keluar_model extends CI_Model {
         /** @var array<string, mixed>|null $row */
         $row = $this->db->select_max('version_no', 'v')
             ->where(['surat_keluar_id' => (int)$sk_id, 'kategori_file' => $kategori])
-            ->get('_surat_keluar_files')->row_array();
+            ->get('surat_keluar_files')->row_array();
 
-        return $this->db->insert('_surat_keluar_files', [
+        return $this->db->insert('surat_keluar_files', [
             'surat_keluar_id' => (int)$sk_id,
             'kategori_file'   => $kategori,
             'original_name'   => $f['original_name'],
@@ -101,11 +101,11 @@ class Surat_keluar_model extends CI_Model {
     public function search($q = '', $unit_id = 0, $limit = 200) {
         $this->db->select(
             "sk.*, up.unit_name AS nama_unit_pengolah, up.unit_code AS kode_unit_pengolah,
-             (SELECT f.id FROM _surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_id,
-             (SELECT f.original_name FROM _surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_name,
-             (SELECT COUNT(*) FROM _surat_keluar_keterangan_histories kh WHERE kh.surat_keluar_id = sk.id) AS count_histories",
+             (SELECT f.id FROM surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_id,
+             (SELECT f.original_name FROM surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_name,
+             (SELECT COUNT(*) FROM surat_keluar_keterangan_histories kh WHERE kh.surat_keluar_id = sk.id) AS count_histories",
             FALSE
-        )->from('_surat_keluar sk')->join('_units up', 'up.id = sk.unit_pengolah_id', 'left');
+        )->from('surat_keluar sk')->join('units up', 'up.id = sk.unit_pengolah_id', 'left');
 
         if ($q !== '') {
             $lk = $this->db->escape('%' . $q . '%');
@@ -132,8 +132,8 @@ class Surat_keluar_model extends CI_Model {
         if (!$ids) return [];
 
         return $this->db->select('kh.surat_keluar_id, kh.keterangan, kh.created_at, u.name AS nama_petugas')
-            ->from('_surat_keluar_keterangan_histories kh')
-            ->join('_users u', 'u.id = kh.created_by', 'left')
+            ->from('surat_keluar_keterangan_histories kh')
+            ->join('users u', 'u.id = kh.created_by', 'left')
             ->where_in('kh.surat_keluar_id', $ids)
             ->order_by('kh.created_at', 'ASC')
             ->order_by('kh.id', 'ASC')
@@ -144,11 +144,11 @@ class Surat_keluar_model extends CI_Model {
     public function find_with_unit($id) {
         return $this->db->select(
             "sk.*, up.unit_name AS nama_unit_pengolah, up.unit_code AS kode_unit_pengolah,
-             (SELECT f.id FROM _surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_id,
-             (SELECT f.original_name FROM _surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_name",
+             (SELECT f.id FROM surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_id,
+             (SELECT f.original_name FROM surat_keluar_files f WHERE f.surat_keluar_id = sk.id ORDER BY f.id DESC LIMIT 1) AS file_name",
             FALSE
-        )->from('_surat_keluar sk')
-         ->join('_units up', 'up.id = sk.unit_pengolah_id', 'left')
+        )->from('surat_keluar sk')
+         ->join('units up', 'up.id = sk.unit_pengolah_id', 'left')
          ->where('sk.id', (int)$id)
          ->get()->row_array();
     }
@@ -159,12 +159,12 @@ class Surat_keluar_model extends CI_Model {
         $this->load->model('Agenda_model');
 
         /** @var array<string, mixed>|null $lama */
-        $lama = $this->db->query('SELECT status FROM _surat_keluar WHERE id = ? FOR UPDATE', [$id])->row_array();
+        $lama = $this->db->query('SELECT status FROM surat_keluar WHERE id = ? FOR UPDATE', [$id])->row_array();
         if (!$lama) {
             throw new RuntimeException('Surat internal tidak ditemukan.');
         }
 
-        $this->db->where('id', $id)->update('_surat_keluar', [
+        $this->db->where('id', $id)->update('surat_keluar', [
             'unit_pengolah_id'   => (int)$d['unit_pengolah_id'],
             'nomor_nota_dinas'   => $d['nomor_nota_dinas'],
             'tanggal_nota_dinas' => $d['tanggal_nota_dinas'],
@@ -192,8 +192,8 @@ class Surat_keluar_model extends CI_Model {
 
     public function get_options_for_history($unit_id = 0){
         $this->db->select('sk.id, sk.nomor_agenda, sk.nomor_nota_dinas, sk.perihal, up.unit_name, up.unit_code')
-                 ->from('_surat_keluar sk')
-                 ->join('_units up', 'up.id = sk.unit_pengolah_id', 'left');
+                 ->from('surat_keluar sk')
+                 ->join('units up', 'up.id = sk.unit_pengolah_id', 'left');
         if ((int)$unit_id > 0) {
             $this->db->where('sk.unit_pengolah_id', (int)$unit_id);
         }
@@ -203,8 +203,8 @@ class Surat_keluar_model extends CI_Model {
 
     public function get_keterangan_history($sk_id) {
         return $this->db->select('kh.*, u.name AS nama_petugas')
-            ->from('_surat_keluar_keterangan_histories kh')
-            ->join('_users u', 'u.id = kh.created_by')
+            ->from('surat_keluar_keterangan_histories kh')
+            ->join('users u', 'u.id = kh.created_by')
             ->where('kh.surat_keluar_id', (int)$sk_id)
             ->order_by('kh.created_at', 'ASC')
             ->order_by('kh.id', 'ASC')
@@ -221,7 +221,7 @@ class Surat_keluar_model extends CI_Model {
 
         /** @var array<string, mixed>|null $row */
         $row = $this->db->query(
-            'SELECT id, status, nomor_agenda, unit_pengolah_id FROM _surat_keluar WHERE id = ? FOR UPDATE', [$sk_id]
+            'SELECT id, status, nomor_agenda, unit_pengolah_id FROM surat_keluar WHERE id = ? FOR UPDATE', [$sk_id]
         )->row_array();
         if (!$row) {
             throw new RuntimeException('Surat internal tidak ditemukan.');
@@ -244,7 +244,7 @@ class Surat_keluar_model extends CI_Model {
             $this->db->set('status', $status_baru);
             $this->add_status_history($sk_id, $row['status'], $status_baru, $full, $user_id);
         }
-        $this->db->where('id', $sk_id)->update('_surat_keluar');
+        $this->db->where('id', $sk_id)->update('surat_keluar');
 
         return [
             'nomor_agenda'    => $row['nomor_agenda'],
@@ -258,10 +258,10 @@ class Surat_keluar_model extends CI_Model {
         return $this->db->select(
             "sk.id, sk.nomor_agenda, sk.nomor_surat, sk.tujuan_nama, sk.perihal, sk.sifat_surat,
              sk.status, u.name AS pencatat,
-             (SELECT COUNT(*) FROM _surat_keluar_files f WHERE f.surat_keluar_id = sk.id) AS jumlah_file",
+             (SELECT COUNT(*) FROM surat_keluar_files f WHERE f.surat_keluar_id = sk.id) AS jumlah_file",
             FALSE
-        )->from('_surat_keluar sk')
-         ->join('_users u', 'u.id = sk.created_by')
+        )->from('surat_keluar sk')
+         ->join('users u', 'u.id = sk.created_by')
          ->where_in('sk.status', ['KONSEP', 'DIPERIKSA', 'MENUNGGU_PERSETUJUAN'])
          ->order_by('sk.created_at', 'DESC')
          ->get()->result_array();
@@ -280,7 +280,7 @@ class Surat_keluar_model extends CI_Model {
 
         /** @var array<string, mixed>|null $row */
         $row = $this->db->query(
-            'SELECT id, status FROM _surat_keluar WHERE id = ? FOR UPDATE', [(int)$id]
+            'SELECT id, status FROM surat_keluar WHERE id = ? FOR UPDATE', [(int)$id]
         )->row_array();
         if (!$row) {
             throw new RuntimeException('Surat keluar tidak ditemukan.');
@@ -295,7 +295,7 @@ class Surat_keluar_model extends CI_Model {
             $this->db->set('tanggal_persetujuan', 'NOW()', FALSE)
                      ->set('nama_pejabat_penyetuju', $user_name);
         }
-        $this->db->where('id', (int)$id)->update('_surat_keluar');
+        $this->db->where('id', (int)$id)->update('surat_keluar');
 
         $this->add_status_history($id, $row['status'], $baru, $action . ': ' . $notes, $user_id);
 

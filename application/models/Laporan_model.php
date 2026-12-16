@@ -15,7 +15,7 @@ class Laporan_model extends CI_Model {
    public function get_klasifikasi_options() {
         return $this->db->query(
             "SELECT id, kode, uraian
-             FROM _klasifikasi_surat
+             FROM klasifikasi_surat
              WHERE is_active::text IN ('1', 'true', 't', 'TRUE', 'Y', 'y')
              ORDER BY kode"
         )->result_array();
@@ -35,44 +35,44 @@ class Laporan_model extends CI_Model {
 
         $kpi = [];
         $kpi['total_sm'] = $this->scalar(
-            'SELECT COUNT(*) FROM _surat_masuk WHERE tanggal_terima >= ? AND tanggal_terima <= ?', $r);
+            'SELECT COUNT(*) FROM surat_masuk WHERE tanggal_terima >= ? AND tanggal_terima <= ?', $r);
         $kpi['total_sk'] = $this->scalar(
-            'SELECT COUNT(*) FROM _surat_keluar WHERE created_at >= ? AND created_at <= ?', $r);
+            'SELECT COUNT(*) FROM surat_keluar WHERE created_at >= ? AND created_at <= ?', $r);
         $kpi['total_disposisi'] = $this->scalar(
-            'SELECT COUNT(DISTINCT d.id) FROM _disposisi d WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?', $r);
+            'SELECT COUNT(DISTINCT d.id) FROM disposisi d WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?', $r);
         $kpi['total_target'] = $this->scalar(
-            'SELECT COUNT(dt.id) FROM _disposisi_tujuan dt JOIN _disposisi d ON d.id = dt.disposisi_id
+            'SELECT COUNT(dt.id) FROM disposisi_tujuan dt JOIN disposisi d ON d.id = dt.disposisi_id
              WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?', $r);
         $kpi['target_selesai'] = $this->scalar(
-            "SELECT COUNT(dt.id) FROM _disposisi_tujuan dt JOIN _disposisi d ON d.id = dt.disposisi_id
+            "SELECT COUNT(dt.id) FROM disposisi_tujuan dt JOIN disposisi d ON d.id = dt.disposisi_id
              WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ? AND dt.status IN ('SELESAI','DITUTUP')", $r);
         $kpi['target_terlambat'] = $this->scalar(
-            "SELECT COUNT(dt.id) FROM _disposisi_tujuan dt JOIN _disposisi d ON d.id = dt.disposisi_id
+            "SELECT COUNT(dt.id) FROM disposisi_tujuan dt JOIN disposisi d ON d.id = dt.disposisi_id
              WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ? AND ($terlambatExpr)", $r);
         $kpi['rate_penyelesaian'] = $kpi['total_target'] > 0
             ? round(($kpi['target_selesai'] / $kpi['total_target']) * 100, 1) : 0;
 
         $sm_status = $this->db->query(
-            'SELECT status, COUNT(*) AS jml FROM _surat_masuk
+            'SELECT status, COUNT(*) AS jml FROM surat_masuk
              WHERE tanggal_terima >= ? AND tanggal_terima <= ? GROUP BY status ORDER BY jml DESC', $r
         )->result_array();
 
         $sm_sifat = $this->db->query(
-            'SELECT sifat_surat, COUNT(*) AS jml FROM _surat_masuk
+            'SELECT sifat_surat, COUNT(*) AS jml FROM surat_masuk
              WHERE tanggal_terima >= ? AND tanggal_terima <= ? GROUP BY sifat_surat ORDER BY jml DESC', $r
         )->result_array();
 
         $disp_status = $this->db->query(
-            'SELECT dt.status, COUNT(*) AS jml FROM _disposisi_tujuan dt JOIN _disposisi d ON d.id = dt.disposisi_id
+            'SELECT dt.status, COUNT(*) AS jml FROM disposisi_tujuan dt JOIN disposisi d ON d.id = dt.disposisi_id
              WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ? GROUP BY dt.status ORDER BY jml DESC', $r
         )->result_array();
 
         $top_units = $this->db->query(
             "SELECT u.unit_name, u.level_unit, COUNT(dt.id) AS total,
                     SUM(CASE WHEN dt.status IN ('SELESAI','DITUTUP') THEN 1 ELSE 0 END) AS selesai
-             FROM _disposisi_tujuan dt
-             JOIN _disposisi d ON d.id = dt.disposisi_id
-             JOIN _units u ON u.id = dt.unit_id
+             FROM disposisi_tujuan dt
+             JOIN disposisi d ON d.id = dt.disposisi_id
+             JOIN units u ON u.id = dt.unit_id
              WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?
              GROUP BY u.id, u.unit_name, u.level_unit
              ORDER BY total DESC
@@ -101,9 +101,9 @@ class Laporan_model extends CI_Model {
      */
     public function get_surat_masuk($start_dt, $end_dt, $status = '', $sifat = '', $q = '', $limit = 250) {
         $sql = "SELECT sm.*, u.unit_name AS asal_unit, k.kode AS kode_klas, k.uraian AS uraian_klas
-                FROM _surat_masuk sm
-                LEFT JOIN _units u ON u.id = sm.asal_unit_id
-                LEFT JOIN _klasifikasi_surat k ON k.id = sm.klasifikasi_id
+                FROM surat_masuk sm
+                LEFT JOIN units u ON u.id = sm.asal_unit_id
+                LEFT JOIN klasifikasi_surat k ON k.id = sm.klasifikasi_id
                 WHERE sm.tanggal_terima >= ? AND sm.tanggal_terima <= ?";
         $p = [$start_dt, $end_dt];
 
@@ -132,8 +132,8 @@ class Laporan_model extends CI_Model {
      */
     public function get_surat_keluar($start_dt, $end_dt, $status = '', $q = '', $limit = 250) {
         $sql = "SELECT sk.*, u.unit_name AS tujuan_unit
-                FROM _surat_keluar sk
-                LEFT JOIN _units u ON u.id = sk.tujuan_unit_id
+                FROM surat_keluar sk
+                LEFT JOIN units u ON u.id = sk.tujuan_unit_id
                 WHERE sk.created_at >= ? AND sk.created_at <= ?";
         $p = [$start_dt, $end_dt];
 
@@ -164,10 +164,10 @@ class Laporan_model extends CI_Model {
     public function get_disposisi($start_dt, $end_dt, $unit_id = 0, $status = '', $q = '', $limit = 250) {
         $sql = "SELECT d.*, sm.nomor_agenda, sm.perihal, dt.batas_waktu, dt.status AS status_target,
                        dt.catatan AS catatan_target, u.unit_name AS unit_tujuan, u.level_unit
-                FROM _disposisi_tujuan dt
-                JOIN _disposisi d ON d.id = dt.disposisi_id
-                JOIN _surat_masuk sm ON sm.id = d.surat_masuk_id
-                JOIN _units u ON u.id = dt.unit_id
+                FROM disposisi_tujuan dt
+                JOIN disposisi d ON d.id = dt.disposisi_id
+                JOIN surat_masuk sm ON sm.id = d.surat_masuk_id
+                JOIN units u ON u.id = dt.unit_id
                 WHERE d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?";
         $p = [$start_dt, $end_dt];
 
@@ -207,9 +207,9 @@ class Laporan_model extends CI_Model {
                     SUM(CASE WHEN dt.status IN ('SELESAI','DITUTUP') THEN 1 ELSE 0 END) AS total_selesai,
                     SUM(CASE WHEN dt.status IN ('DIDISTRIBUSIKAN','DITERIMA','DALAM_PROSES','MENUNGGU_VERIFIKASI') THEN 1 ELSE 0 END) AS total_proses,
                     SUM(CASE WHEN ($terlambatExpr) THEN 1 ELSE 0 END) AS total_terlambat
-             FROM _units u
-             LEFT JOIN _disposisi_tujuan dt ON dt.unit_id = u.id
-             LEFT JOIN _disposisi d ON d.id = dt.disposisi_id AND d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?
+             FROM units u
+             LEFT JOIN disposisi_tujuan dt ON dt.unit_id = u.id
+             LEFT JOIN disposisi d ON d.id = dt.disposisi_id AND d.tanggal_disposisi >= ? AND d.tanggal_disposisi <= ?
              WHERE u.level_unit IN ('ESELON_I', 'ESELON_II', 'INTERNAL') AND u.is_active = 1
              GROUP BY u.id, u.unit_code, u.unit_name, u.level_unit
              ORDER BY u.level_unit, total_disposisi DESC, u.unit_name ASC",

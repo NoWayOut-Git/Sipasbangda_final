@@ -8,7 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Audit_log extends CI_Model
 {
-    private string $table = '_audit_logs';
+    private string $table = 'audit_logs';
 
     public function __construct()
     {
@@ -111,7 +111,7 @@ class Audit_log extends CI_Model
         return $this->db->query(
             "SELECT a.*, u.name, u.username
              FROM {$this->table} a
-             LEFT JOIN _users u ON u.id::text = a.user_id::text
+             LEFT JOIN users u ON u.id::text = a.user_id::text
              {$whereSql}
              ORDER BY a.created_at DESC, a.id DESC
              LIMIT ?",
@@ -142,7 +142,7 @@ class Audit_log extends CI_Model
                 COUNT(*) FILTER (WHERE UPPER(COALESCE(a.action::text, '')) IN ('LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT')) AS auth_events,
                 COUNT(*) FILTER (WHERE UPPER(COALESCE(a.action::text, '')) IN ('LOGIN_FAILED', 'RESET_PASSWORD', 'TOGGLE_STATUS')) AS security_alerts
              FROM {$this->table} a
-             LEFT JOIN _users u ON u.id::text = a.user_id::text
+             LEFT JOIN users u ON u.id::text = a.user_id::text
              {$whereSql}",
             $params ?: FALSE
         )->row_array();
@@ -157,14 +157,14 @@ class Audit_log extends CI_Model
 
     public function get_users(): array
     {
-        $row = $this->db->query("SELECT to_regclass('public._users') AS reg")->row_array();
+        $row = $this->db->query("SELECT to_regclass('public.users') AS reg")->row_array();
         if (empty($row['reg'])) {
             return [];
         }
 
         return $this->db->query(
             "SELECT id, name, username
-             FROM _users
+             FROM users
              ORDER BY name ASC, id ASC"
         )->result_array();
     }

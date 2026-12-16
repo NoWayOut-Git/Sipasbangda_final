@@ -2,13 +2,13 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
-- Verifikasi & persetujuan. Asal: verifikasi.php (fungsi record_decision, baris 7-38, dan 47-49).
-- Bekerja dengan Surat_masuk_model dan Surat_keluar_model.
+ * Verifikasi & persetujuan. Asal: verifikasi.php (fungsi record_decision, baris 7-38, dan 47-49).
+ * Bekerja dengan Surat_masuk_model dan Surat_keluar_model.
  *
-- @property CI_DB_query_builder|CI_DB_postgre_driver $db
-- @property Surat_masuk_model  $Surat_masuk_model
-- @property Surat_keluar_model $Surat_keluar_model
-- @property Audit_log          $Audit_log
+ * @property CI_DB_query_builder|CI_DB_postgre_driver $db
+ * @property Surat_masuk_model  $Surat_masuk_model
+ * @property Surat_keluar_model $Surat_keluar_model
+ * @property Audit_log          $Audit_log
  */
 class Verifikasi_model extends CI_Model {
 
@@ -57,11 +57,11 @@ class Verifikasi_model extends CI_Model {
     }
 
     /**
-- Ambil satu keputusan: ubah status surat, catat riwayat status, catat keputusan, catat audit.
-- Mengelola transaksinya sendiri (jangan dipanggil di dalam transaksi lain).
-- Melempar RuntimeException kalau catatan terlalu pendek, keputusan/status tidak valid,
-- atau surat tidak ditemukan; semua perubahan dibatalkan.
-- Return: ['status_lama' => ..., 'status_baru' => ...]
+     * Ambil satu keputusan: ubah status surat, catat riwayat status, catat keputusan, catat audit.
+     * Mengelola transaksinya sendiri (jangan dipanggil di dalam transaksi lain).
+     * Melempar RuntimeException kalau catatan terlalu pendek, keputusan/status tidak valid,
+     * atau surat tidak ditemukan; semua perubahan dibatalkan.
+     * Return: ['status_lama' => ..., 'status_baru' => ...]
      *
      * @param string     $type
      * @param int|string $id

@@ -17,14 +17,15 @@ class Monitoring extends MY_Controller
 
     public function index()
     {
-        $currentTab   = $this->input->get('tab', TRUE) === 'sk' ? 'sk' : 'sm';
+        $tabParam     = strtolower(trim((string) $this->input->get('tab', TRUE)));
+        $currentTab   = $tabParam === 'sk' ? 'sk' : 'sm';
         $q            = trim((string) $this->input->get('q', TRUE));
-        $filterStatus = trim((string) $this->input->get('status', TRUE));
+        $filterStatus = strtoupper(trim((string) $this->input->get('status', TRUE)));
         $filterUnit   = (int) $this->input->get('unit_id', TRUE);
 
         $unitsList = $this->db
             ->select('id, unit_code, unit_name')
-            ->from('_units')
+            ->from('units')
             ->where('is_active', 1)
             ->order_by('unit_name', 'ASC')
             ->get()
@@ -46,10 +47,17 @@ class Monitoring extends MY_Controller
             ? ['DRAFT', 'MENUNGGU_VERIFIKASI', 'DISETUJUI', 'TERKIRIM', 'SELESAI', 'DIBATALKAN']
             : ['BELUM_DITERIMA', 'DITERIMA', 'DIPROSES', 'MENUNGGU_TINDAK_LANJUT', 'SELESAI', 'DITUTUP', 'DIBATALKAN'];
 
+        if ($filterStatus !== '' && !in_array($filterStatus, $activeStatusOptions, TRUE)) {
+            $filterStatus = '';
+        }
+
         $buildTabUrl = static function (string $tab) use ($q, $filterStatus, $filterUnit): string {
             $params = ['tab' => $tab];
             if ($q !== '') {
                 $params['q'] = $q;
+            }
+            if ($filterStatus !== '') {
+                $params['status'] = $filterStatus;
             }
             if ($filterUnit > 0) {
                 $params['unit_id'] = $filterUnit;
@@ -74,8 +82,9 @@ class Monitoring extends MY_Controller
 
     public function riwayat()
     {
-        $jenis = $this->input->get('jenis', TRUE) === 'sk' ? 'sk' : 'sm';
-        $q     = trim((string) $this->input->get('q', TRUE));
+        $jenisParam = strtolower(trim((string) $this->input->get('jenis', TRUE)));
+        $jenis      = $jenisParam === 'sk' ? 'sk' : 'sm';
+        $q          = trim((string) $this->input->get('q', TRUE));
 
         $data = [
             'jenis' => $jenis,
@@ -99,12 +108,12 @@ class Monitoring extends MY_Controller
             sm.nomor_surat,
             sm.perihal,
             u.unit_name,
-            (SELECT COUNT(*) FROM _monitoring_updates mu WHERE mu.disposisi_tujuan_id = dt.id) AS count_updates
+            (SELECT COUNT(*) FROM monitoring_updates mu WHERE mu.disposisi_tujuan_id = dt.id) AS count_updates
         ", FALSE);
-        $this->db->from('_disposisi_tujuan dt');
-        $this->db->join('_disposisi d', 'd.id = dt.disposisi_id', 'inner');
-        $this->db->join('_surat_masuk sm', 'sm.id = d.surat_masuk_id', 'inner');
-        $this->db->join('_units u', 'u.id = dt.unit_id', 'left');
+        $this->db->from('disposisi_tujuan dt');
+        $this->db->join('disposisi d', 'd.id = dt.disposisi_id', 'inner');
+        $this->db->join('surat_masuk sm', 'sm.id = d.surat_masuk_id', 'inner');
+        $this->db->join('units u', 'u.id = dt.unit_id', 'left');
 
         if ($filterStatus !== '') {
             $this->db->where('dt.status', $filterStatus);
@@ -138,10 +147,10 @@ class Monitoring extends MY_Controller
             sk.status,
             sk.keterangan,
             u.unit_name AS nama_direktorat,
-            (SELECT COUNT(*) FROM _surat_keluar_status_histories h WHERE h.surat_keluar_id = sk.id) AS count_histories
+            (SELECT COUNT(*) FROM surat_keluar_status_histories h WHERE h.surat_keluar_id = sk.id) AS count_histories
         ", FALSE);
-        $this->db->from('_surat_keluar sk');
-        $this->db->join('_units u', 'u.id = sk.unit_pengolah_id', 'left');
+        $this->db->from('surat_keluar sk');
+        $this->db->join('units u', 'u.id = sk.unit_pengolah_id', 'left');
 
         if ($filterStatus !== '') {
             $this->db->where('sk.status', $filterStatus);

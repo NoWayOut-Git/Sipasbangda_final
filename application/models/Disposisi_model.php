@@ -80,7 +80,7 @@ class Disposisi_model extends CI_Model {
         $allowed = self::TUJUAN_PER_PEMBERI[$tingkat] ?? NULL;
         if ($allowed === NULL) return $unit_ids;
 
-        $rows  = $this->db->select('unit_code')->where_in('id', $unit_ids)->get('_units')->result_array();
+        $rows  = $this->db->select('unit_code')->where_in('id', $unit_ids)->get('units')->result_array();
         $codes = array_column($rows, 'unit_code');
         return array_diff($codes, $allowed) ? [] : $unit_ids;
     }
@@ -93,7 +93,7 @@ class Disposisi_model extends CI_Model {
         return $this->db->select('id, nomor_agenda, nomor_surat, asal_nama, perihal, status')
             ->where_not_in('status', ['DIBATALKAN', 'DITUTUP'])
             ->order_by('tanggal_terima', 'DESC')->order_by('id', 'DESC')
-            ->limit((int)$limit)->get('_surat_masuk')->result_array();
+            ->limit((int)$limit)->get('surat_masuk')->result_array();
     }
 
     /**
@@ -102,16 +102,16 @@ class Disposisi_model extends CI_Model {
      */
     public function get_with_targets($surat_masuk_id) {
         $rows = $this->db->select('d.*, u.name AS nama_pencatat')
-            ->from('_disposisi d')
-            ->join('_users u', 'u.id = d.dicatat_oleh', 'left')
+            ->from('disposisi d')
+            ->join('users u', 'u.id = d.dicatat_oleh', 'left')
             ->where('d.surat_masuk_id', (int)$surat_masuk_id)
             ->order_by('d.tanggal_disposisi', 'DESC')->order_by('d.id', 'DESC')
             ->get()->result_array();
 
         foreach ($rows as &$r) {
             $r['targets'] = $this->db->select('dt.status AS status_target, u.unit_name, u.unit_code')
-                ->from('_disposisi_tujuan dt')
-                ->join('_units u', 'u.id = dt.unit_id')
+                ->from('disposisi_tujuan dt')
+                ->join('units u', 'u.id = dt.unit_id')
                 ->where('dt.disposisi_id', (int)$r['id'])
                 ->get()->result_array();
         }
@@ -127,7 +127,7 @@ class Disposisi_model extends CI_Model {
         return $this->db->where('surat_masuk_id', (int)$surat_masuk_id)
             ->where("(kategori_file LIKE 'DISPOSISI%' OR kategori_file = 'SURAT_ASLI')", NULL, FALSE)
             ->order_by('id', 'DESC')
-            ->get('_surat_masuk_files')->result_array();
+            ->get('surat_masuk_files')->result_array();
     }
 
     /**
@@ -142,7 +142,7 @@ class Disposisi_model extends CI_Model {
         $tingkat = $d['tingkat_pemberi_arahan'];
 
         $surat = $this->db->query(
-            'SELECT id, status, nomor_agenda FROM _surat_masuk WHERE id = ? FOR UPDATE', [$sm_id]
+            'SELECT id, status, nomor_agenda FROM surat_masuk WHERE id = ? FOR UPDATE', [$sm_id]
         )->row_array();
         if (!$surat) {
             throw new RuntimeException('Surat eksternal tidak ditemukan.');
@@ -155,7 +155,7 @@ class Disposisi_model extends CI_Model {
 
         $batas   = date('Y-m-d', strtotime('+7 days'));
         $catatan = trim((string)($d['catatan'] ?? ''));
-        $this->db->insert('_disposisi', [
+        $this->db->insert('disposisi', [
             'surat_masuk_id'         => $sm_id,
             'tingkat_pemberi_arahan' => $tingkat,
             'nomor_agenda_sesditjen' => $no_ses,
@@ -169,7 +169,7 @@ class Disposisi_model extends CI_Model {
 
         $jumlah = 0;
         foreach (array_values(array_unique(array_map('intval', $unit_ids))) as $uid) {
-            $this->db->insert('_disposisi_tujuan', [
+            $this->db->insert('disposisi_tujuan', [
                 'disposisi_id' => $disp_id,
                 'unit_id'      => $uid,
                 'batas_waktu'  => $batas,
@@ -178,7 +178,7 @@ class Disposisi_model extends CI_Model {
             $jumlah++;
         }
 
-        $this->db->where('id', $sm_id)->update('_surat_masuk', ['status' => 'DIDISPOSISIKAN']);
+        $this->db->where('id', $sm_id)->update('surat_masuk', ['status' => 'DIDISPOSISIKAN']);
         $this->Surat_masuk_model->add_status_history(
             $sm_id, $surat['status'], 'DIDISPOSISIKAN',
             'Lembar Disposisi (' . $tingkat . ') dicatat dan didistribusikan ke ' . $jumlah . ' unit',
@@ -215,45 +215,45 @@ class Disposisi_model extends CI_Model {
         $this->load->model('Surat_masuk_model');
         $id = (int)$disposisi_id;
 
-        $disp = $this->db->query('SELECT * FROM _disposisi WHERE id = ? FOR UPDATE', [$id])->row_array();
+        $disp = $this->db->query('SELECT * FROM disposisi WHERE id = ? FOR UPDATE', [$id])->row_array();
         if (!$disp) {
             throw new RuntimeException('Disposisi tidak ditemukan.');
         }
         $sm_id = (int)$disp['surat_masuk_id'];
 
         $mon = (int)$this->db->query(
-            'SELECT COUNT(*) AS n FROM _monitoring_updates mu
-             JOIN _disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
+            'SELECT COUNT(*) AS n FROM monitoring_updates mu
+             JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
              WHERE dt.disposisi_id = ?', [$id]
         )->row()->n;
         if ($mon > 0) {
             throw new RuntimeException('Disposisi tidak dapat dihapus karena sudah memiliki catatan monitoring tindak lanjut.');
         }
 
-        $units = $this->db->select('u.unit_name')->from('_disposisi_tujuan dt')
-            ->join('_units u', 'u.id = dt.unit_id')->where('dt.disposisi_id', $id)
+        $units = $this->db->select('u.unit_name')->from('disposisi_tujuan dt')
+            ->join('units u', 'u.id = dt.unit_id')->where('dt.disposisi_id', $id)
             ->get()->result_array();
         $unit_names = array_column($units, 'unit_name');
 
         $files = $this->db->query(
-            "SELECT id, storage_path FROM _surat_masuk_files
+            "SELECT id, storage_path FROM surat_masuk_files
              WHERE surat_masuk_id = ? AND kategori_file LIKE 'DISPOSISI%'
                AND storage_path LIKE ? ESCAPE '!'",
             [$sm_id, '%/disp!_' . $id . '!_%']
         )->result_array();
         foreach ($files as $f) {
-            $this->db->where('id', (int)$f['id'])->delete('_surat_masuk_files');
+            $this->db->where('id', (int)$f['id'])->delete('surat_masuk_files');
         }
 
-        $this->db->where('disposisi_id', $id)->delete('_disposisi_tujuan');
-        $this->db->where('id', $id)->delete('_disposisi');
+        $this->db->where('disposisi_id', $id)->delete('disposisi_tujuan');
+        $this->db->where('id', $id)->delete('disposisi');
 
-        $sisa = (int)$this->db->where('surat_masuk_id', $sm_id)->count_all_results('_disposisi');
+        $sisa = (int)$this->db->where('surat_masuk_id', $sm_id)->count_all_results('disposisi');
         if ($sisa === 0) {
-            $s   = $this->db->query('SELECT status FROM _surat_masuk WHERE id = ? FOR UPDATE', [$sm_id])->row_array();
+            $s   = $this->db->query('SELECT status FROM surat_masuk WHERE id = ? FOR UPDATE', [$sm_id])->row_array();
             $old = $s ? (string)$s['status'] : '';
             if ($old === 'DIDISPOSISIKAN') {
-                $this->db->where('id', $sm_id)->update('_surat_masuk', ['status' => 'DITERIMA']);
+                $this->db->where('id', $sm_id)->update('surat_masuk', ['status' => 'DITERIMA']);
                 $this->Surat_masuk_model->add_status_history(
                     $sm_id, $old, 'DITERIMA', 'Disposisi dihapus; status dikembalikan', $user_id
                 );
@@ -291,7 +291,7 @@ class Disposisi_model extends CI_Model {
      * @return array
      */
     public function get_print_data($surat_masuk_id, $tingkat = NULL) {
-        $this->db->from('_disposisi d')->where('d.surat_masuk_id', (int)$surat_masuk_id);
+        $this->db->from('disposisi d')->where('d.surat_masuk_id', (int)$surat_masuk_id);
         if ($tingkat !== NULL) {
             $this->db->where('d.tingkat_pemberi_arahan', $tingkat);
         }
@@ -302,7 +302,7 @@ class Disposisi_model extends CI_Model {
         $targets = [];
         if ($list) {
             $rows = $this->db->distinct()->select('u.unit_code, u.unit_name')
-                ->from('_disposisi_tujuan dt')->join('_units u', 'u.id = dt.unit_id')
+                ->from('disposisi_tujuan dt')->join('units u', 'u.id = dt.unit_id')
                 ->where_in('dt.disposisi_id', array_map('intval', array_column($list, 'id')))
                 ->get()->result_array();
             foreach ($rows as $r) $targets[$r['unit_code']] = $r['unit_name'];
@@ -316,15 +316,15 @@ class Disposisi_model extends CI_Model {
      */
     public function get_internal_print_data($surat_keluar_id) {
         $sk = $this->db->select('sk.*, up.unit_name AS nama_unit_pengolah, up.unit_code AS kode_unit_pengolah')
-            ->from('_surat_keluar sk')
-            ->join('_units up', 'up.id = sk.unit_pengolah_id', 'left')
+            ->from('surat_keluar sk')
+            ->join('units up', 'up.id = sk.unit_pengolah_id', 'left')
             ->where('sk.id', (int)$surat_keluar_id)
             ->get()->row_array();
         if (!$sk) return NULL;
 
         $h = $this->db->select_max('changed_at', 'tgl')
             ->where(['surat_keluar_id' => (int)$surat_keluar_id, 'status_baru' => 'DISPOSISI'])
-            ->get('_surat_keluar_status_histories')->row_array();
+            ->get('surat_keluar_status_histories')->row_array();
 
         return ['sk' => $sk, 'tgl_diterima' => (string)(($h['tgl'] ?? NULL) ?: $sk['created_at'])];
     }

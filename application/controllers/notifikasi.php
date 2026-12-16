@@ -71,7 +71,7 @@ class Notifikasi extends MY_Controller
         $unreadCount   = 0;
         $urgentCount   = 0;
 
-        if ($this->_table_exists('_notifications')) {
+        if ($this->_table_exists('notifications')) {
             $where = [];
             $params = [];
 
@@ -94,14 +94,14 @@ class Notifikasi extends MY_Controller
                 $params[] = $userId;
             }
 
-            $sql = 'SELECT * FROM _notifications';
+            $sql = 'SELECT * FROM notifications';
             if (!empty($where)) {
                 $sql .= ' WHERE ' . implode(' AND ', $where);
             }
             $sql .= ' ORDER BY created_at DESC, id DESC LIMIT 200';
             $notifications = $this->db->query($sql, $params ?: FALSE)->result_array();
 
-            $unreadSql = 'SELECT COUNT(*) AS jml FROM _notifications WHERE read_at IS NULL';
+            $unreadSql = 'SELECT COUNT(*) AS jml FROM notifications WHERE read_at IS NULL';
             $unreadParams = [];
             if ($userId > 0) {
                 $unreadSql .= ' AND (user_id IS NULL OR user_id = ?)';
@@ -111,7 +111,7 @@ class Notifikasi extends MY_Controller
             $unreadCount = (int) ($unreadRow['jml'] ?? 0);
 
             $urgentRow = $this->db->query(
-                "SELECT COUNT(*) AS jml FROM _notifications
+                "SELECT COUNT(*) AS jml FROM notifications
                  WHERE read_at IS NULL
                    AND (UPPER(COALESCE(title, '')) LIKE '%TERLAMBAT%' OR UPPER(COALESCE(title, '')) LIKE '%OVERDUE%')"
             )->row_array();
@@ -120,10 +120,10 @@ class Notifikasi extends MY_Controller
 
         $kpiOverdue = 0;
         $kpiDueSoon = 0;
-        if ($this->_table_exists('_disposisi_tujuan')) {
+        if ($this->_table_exists('disposisi_tujuan')) {
             $rowOverdue = $this->db->query(
                 "SELECT COUNT(*) AS jml
-                 FROM _disposisi_tujuan
+                 FROM disposisi_tujuan
                  WHERE batas_waktu IS NOT NULL
                    AND TRIM(batas_waktu::text) <> ''
                    AND NULLIF(TRIM(batas_waktu::text), '')::date < CURRENT_DATE
@@ -133,7 +133,7 @@ class Notifikasi extends MY_Controller
 
             $rowDueSoon = $this->db->query(
                 "SELECT COUNT(*) AS jml
-                 FROM _disposisi_tujuan
+                 FROM disposisi_tujuan
                  WHERE batas_waktu IS NOT NULL
                    AND TRIM(batas_waktu::text) <> ''
                    AND NULLIF(TRIM(batas_waktu::text), '')::date >= CURRENT_DATE
@@ -144,10 +144,10 @@ class Notifikasi extends MY_Controller
         }
 
         $kpiPendingSM = 0;
-        if ($this->_table_exists('_surat_masuk')) {
+        if ($this->_table_exists('surat_masuk')) {
             $rowPending = $this->db->query(
                 "SELECT COUNT(*) AS jml
-                 FROM _surat_masuk
+                 FROM surat_masuk
                  WHERE COALESCE(status, '') IN ('DITERIMA', 'DIVERIFIKASI', 'MENUNGGU_DISPOSISI')
                    AND tanggal_terima IS NOT NULL
                    AND TRIM(tanggal_terima::text) <> ''
@@ -157,10 +157,10 @@ class Notifikasi extends MY_Controller
         }
 
         $activeUsers = [];
-        if ($this->_table_exists('_users')) {
+        if ($this->_table_exists('users')) {
             $activeUsers = $this->db->query(
                 "SELECT id, name, username
-                 FROM _users
+                 FROM users
                  WHERE is_active::text IN ('1', 'true', 't', 'TRUE', 'Y', 'y')
                  ORDER BY name ASC"
             )->result_array();
@@ -193,8 +193,8 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
-        if ($this->_table_exists('_notifications')) {
-            $this->db->query('UPDATE _notifications SET read_at = NOW() WHERE read_at IS NULL');
+        if ($this->_table_exists('notifications')) {
+            $this->db->query('UPDATE notifications SET read_at = NOW() WHERE read_at IS NULL');
         }
         $this->session->set_flashdata('success', 'Semua notifikasi ditandai sudah dibaca.');
         redirect('notifikasi');
@@ -205,8 +205,8 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
-        if ($this->_table_exists('_notifications')) {
-            $this->db->query('DELETE FROM _notifications WHERE read_at IS NOT NULL');
+        if ($this->_table_exists('notifications')) {
+            $this->db->query('DELETE FROM notifications WHERE read_at IS NOT NULL');
         }
         $this->session->set_flashdata('success', 'Notifikasi yang sudah dibaca telah dibersihkan.');
         redirect('notifikasi');
@@ -220,11 +220,11 @@ class Notifikasi extends MY_Controller
         $id     = (int) $this->input->post('id', TRUE);
         $action = (string) $this->input->post('action', TRUE);
 
-        if ($id > 0 && $this->_table_exists('_notifications')) {
+        if ($id > 0 && $this->_table_exists('notifications')) {
             if ($action === 'mark_read') {
-                $this->db->query('UPDATE _notifications SET read_at = NOW() WHERE id = ?', [$id]);
+                $this->db->query('UPDATE notifications SET read_at = NOW() WHERE id = ?', [$id]);
             } elseif ($action === 'mark_unread') {
-                $this->db->query('UPDATE _notifications SET read_at = NULL WHERE id = ?', [$id]);
+                $this->db->query('UPDATE notifications SET read_at = NULL WHERE id = ?', [$id]);
             }
         }
         redirect('notifikasi');
@@ -236,8 +236,8 @@ class Notifikasi extends MY_Controller
             return;
         }
         $id = (int) $this->input->post('id', TRUE);
-        if ($id > 0 && $this->_table_exists('_notifications')) {
-            $this->db->query('DELETE FROM _notifications WHERE id = ?', [$id]);
+        if ($id > 0 && $this->_table_exists('notifications')) {
+            $this->db->query('DELETE FROM notifications WHERE id = ?', [$id]);
         }
         redirect('notifikasi');
     }
@@ -261,9 +261,9 @@ class Notifikasi extends MY_Controller
             return;
         }
 
-        if ($this->_table_exists('_notifications')) {
+        if ($this->_table_exists('notifications')) {
             $uid = ($targetType === 'all' || $targetUserId <= 0) ? NULL : $targetUserId;
-            $this->db->insert('_notifications', [
+            $this->db->insert('notifications', [
                 'user_id'     => $uid,
                 'title'       => $title,
                 'message'     => $message,
@@ -273,7 +273,7 @@ class Notifikasi extends MY_Controller
             ]);
             $this->session->set_flashdata('success', 'Pengingat manual berhasil dikirim.');
         } else {
-            $this->session->set_flashdata('error', 'Tabel _notifications belum tersedia di database.');
+            $this->session->set_flashdata('error', 'Tabel notifications belum tersedia di database.');
         }
 
         redirect('notifikasi');

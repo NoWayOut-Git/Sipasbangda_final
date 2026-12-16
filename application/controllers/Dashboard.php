@@ -24,18 +24,18 @@ class Dashboard extends MY_Controller
             return;
         }
 
-        $totalSuratMasuk  = (int) $this->db->count_all('_surat_masuk');
-        $totalSuratKeluar = (int) $this->db->count_all('_surat_keluar');
-        $totalDisposisi   = (int) $this->db->count_all('_disposisi');
-        $totalUsers       = (int) $this->db->count_all('_users');
+        $totalSuratMasuk  = (int) $this->db->count_all('surat_masuk');
+        $totalSuratKeluar = (int) $this->db->count_all('surat_keluar');
+        $totalDisposisi   = (int) $this->db->count_all('disposisi');
+        $totalUsers       = (int) $this->db->count_all('users');
 
         $disposisiAktif = (int) $this->db
             ->where_not_in('status', ['SELESAI', 'DITUTUP', 'DIBATALKAN'])
-            ->count_all_results('_disposisi_tujuan');
+            ->count_all_results('disposisi_tujuan');
 
         $suratMasukTerbaru = $this->db
             ->select('id, nomor_agenda, nomor_surat, tanggal_terima, asal_nama, perihal, sifat_surat, status')
-            ->from('_surat_masuk')
+            ->from('surat_masuk')
             ->order_by('id', 'DESC')
             ->limit(5)
             ->get()
@@ -43,7 +43,7 @@ class Dashboard extends MY_Controller
 
         $suratKeluarTerbaru = $this->db
             ->select('id, nomor_agenda, nomor_surat, nomor_nota_dinas, tanggal_nota_dinas, perihal, status')
-            ->from('_surat_keluar')
+            ->from('surat_keluar')
             ->order_by('id', 'DESC')
             ->limit(5)
             ->get()

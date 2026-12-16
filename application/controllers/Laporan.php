@@ -82,7 +82,7 @@ class Laporan extends MY_Controller
             return;
         }
 
-        $units = $this->db->where('is_active', 1)->order_by('unit_name', 'ASC')->get('_units')->result_array();
+        $units = $this->db->where('is_active', 1)->order_by('unit_name', 'ASC')->get('units')->result_array();
 
         $this->render('laporan', [
             'tab'                  => $tab,

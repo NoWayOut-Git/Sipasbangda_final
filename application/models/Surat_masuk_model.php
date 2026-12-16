@@ -15,7 +15,7 @@ class Surat_masuk_model extends CI_Model
         $this->load->model('Agenda_model');
         [$agenda, $year, $seq] = $this->Agenda_model->generate_sm();
 
-        $this->db->insert('_surat_masuk', [
+        $this->db->insert('surat_masuk', [
             'nomor_agenda'            => $agenda,
             'tahun_agenda'            => $year,
             'urutan_agenda'           => $seq,
@@ -54,7 +54,7 @@ class Surat_masuk_model extends CI_Model
 
     public function add_status_history($surat_id, $status_lama, $status_baru, $keterangan, $user_id)
     {
-        return $this->db->insert('_surat_masuk_status_histories', [
+        return $this->db->insert('surat_masuk_status_histories', [
             'surat_masuk_id' => (int) $surat_id,
             'status_lama'    => $status_lama,
             'status_baru'    => $status_baru,
@@ -65,7 +65,7 @@ class Surat_masuk_model extends CI_Model
 
     public function add_file($surat_id, array $f, $user_id)
     {
-        return $this->db->insert('_surat_masuk_files', [
+        return $this->db->insert('surat_masuk_files', [
             'surat_masuk_id' => (int) $surat_id,
             'kategori_file'  => $f['kategori_file'] ?? 'SURAT_ASLI',
             'original_name'  => $f['original_name'],
@@ -82,11 +82,11 @@ class Surat_masuk_model extends CI_Model
     {
         $this->db->select(
             "sm.*,
-             (SELECT COUNT(*) FROM _disposisi d WHERE d.surat_masuk_id = sm.id) AS count_disposisi,
-             (SELECT f.id FROM _surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_id,
-             (SELECT f.original_name FROM _surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_name",
+             (SELECT COUNT(*) FROM disposisi d WHERE d.surat_masuk_id = sm.id) AS count_disposisi,
+             (SELECT f.id FROM surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_id,
+             (SELECT f.original_name FROM surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_name",
             FALSE
-        )->from('_surat_masuk sm');
+        )->from('surat_masuk sm');
 
         if ($q !== '') {
             $lk = $this->db->escape('%' . $q . '%');
@@ -122,7 +122,7 @@ class Surat_masuk_model extends CI_Model
             ->order_by('surat_masuk_id', 'ASC')
             ->order_by('version_no', 'DESC')
             ->order_by('id', 'DESC')
-            ->get('_surat_masuk_files')
+            ->get('surat_masuk_files')
             ->result_array();
 
         $out = [];
@@ -150,9 +150,9 @@ class Surat_masuk_model extends CI_Model
              d.tanggal_disposisi, u.unit_name, dt.status AS tujuan_status',
             FALSE
         )
-            ->from('_disposisi d')
-            ->join('_disposisi_tujuan dt', 'dt.disposisi_id = d.id', 'left')
-            ->join('_units u', 'u.id = dt.unit_id', 'left')
+            ->from('disposisi d')
+            ->join('disposisi_tujuan dt', 'dt.disposisi_id = d.id', 'left')
+            ->join('units u', 'u.id = dt.unit_id', 'left')
             ->where_in('d.surat_masuk_id', $ids)
             ->order_by('d.id', 'ASC')
             ->order_by('dt.id', 'ASC')
@@ -162,23 +162,23 @@ class Surat_masuk_model extends CI_Model
 
     public function find($id)
     {
-        return $this->db->get_where('_surat_masuk', ['id' => (int) $id])->row_array();
+        return $this->db->get_where('surat_masuk', ['id' => (int) $id])->row_array();
     }
 
     public function delete_with_children($id)
     {
         $id = (int) $id;
 
-        $surat = $this->db->query('SELECT * FROM _surat_masuk WHERE id = ? FOR UPDATE', [$id])->row_array();
+        $surat = $this->db->query('SELECT * FROM surat_masuk WHERE id = ? FOR UPDATE', [$id])->row_array();
         if (!$surat) {
             throw new RuntimeException('Surat eksternal tidak ditemukan.');
         }
 
         /** @var object{n?: int|string}|null $monRow */
         $monRow = $this->db->query(
-            'SELECT COUNT(*) AS n FROM _monitoring_updates mu
-             JOIN _disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
-             JOIN _disposisi d ON d.id = dt.disposisi_id
+            'SELECT COUNT(*) AS n FROM monitoring_updates mu
+             JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
+             JOIN disposisi d ON d.id = dt.disposisi_id
              WHERE d.surat_masuk_id = ?',
             [$id]
         )->row();
@@ -193,37 +193,37 @@ class Surat_masuk_model extends CI_Model
         $disp_ids = array_map(
             'intval',
             array_column(
-                $this->db->select('id')->get_where('_disposisi', ['surat_masuk_id' => $id])->result_array(),
+                $this->db->select('id')->get_where('disposisi', ['surat_masuk_id' => $id])->result_array(),
                 'id'
             )
         );
 
         $files = $this->db->select('storage_path, original_name')
-            ->get_where('_surat_masuk_files', ['surat_masuk_id' => $id])
+            ->get_where('surat_masuk_files', ['surat_masuk_id' => $id])
             ->result_array();
 
         if ($disp_ids) {
             $this->db->where_in('entity_type', ['DISPOSISI', 'DISPOSISI_TUJUAN'])
                 ->where_in('entity_id', $disp_ids)
-                ->delete('_notifications');
+                ->delete('notifications');
             $this->db->where_in('disposisi_id', $disp_ids)
-                ->delete('_disposisi_tujuan');
+                ->delete('disposisi_tujuan');
             $this->db->where('surat_masuk_id', $id)
-                ->update('_disposisi', ['parent_disposisi_id' => NULL]);
+                ->update('disposisi', ['parent_disposisi_id' => NULL]);
             $this->db->where_in('id', $disp_ids)
-                ->delete('_disposisi');
+                ->delete('disposisi');
         }
 
         $this->db->where(['entity_type' => 'SURAT_MASUK', 'entity_id' => $id])
-            ->delete('_notifications');
+            ->delete('notifications');
         $this->db->where('surat_masuk_id', $id)
-            ->delete('_surat_masuk_files');
+            ->delete('surat_masuk_files');
         $this->db->where('surat_masuk_id', $id)
-            ->delete('_surat_masuk_status_histories');
+            ->delete('surat_masuk_status_histories');
         $this->db->where('duplicate_of_id', $id)
-            ->update('_surat_masuk', ['duplicate_of_id' => NULL]);
+            ->update('surat_masuk', ['duplicate_of_id' => NULL]);
         $this->db->where('id', $id)
-            ->delete('_surat_masuk');
+            ->delete('surat_masuk');
 
         return [
             'surat'            => $surat,
@@ -236,17 +236,17 @@ class Surat_masuk_model extends CI_Model
     {
         return $this->db->select(
             "sm.*,
-             (SELECT f.id FROM _surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_id,
-             (SELECT f.original_name FROM _surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_name",
+             (SELECT f.id FROM surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_id,
+             (SELECT f.original_name FROM surat_masuk_files f WHERE f.surat_masuk_id = sm.id ORDER BY f.id DESC LIMIT 1) AS file_name",
             FALSE
-        )->from('_surat_masuk sm')->where('sm.id', (int)$id)->get()->row_array();
+        )->from('surat_masuk sm')->where('sm.id', (int)$id)->get()->row_array();
     }
 
     public function update_data($id, array $d)
     {
         $id = (int)$id;
 
-        $this->db->where('id', $id)->update('_surat_masuk', [
+        $this->db->where('id', $id)->update('surat_masuk', [
             'asal_nama'               => $d['asal_nama'],
             'nomor_surat'             => $d['nomor_surat'],
             'tanggal_surat'           => $d['tanggal_surat'],
@@ -268,13 +268,13 @@ class Surat_masuk_model extends CI_Model
     {
         /** @var array<string, mixed>|null $row */
         $row = $this->db->query(
-            'SELECT status FROM _surat_masuk WHERE id = ? FOR UPDATE', [(int)$id]
+            'SELECT status FROM surat_masuk WHERE id = ? FOR UPDATE', [(int)$id]
         )->row_array();
         if (!$row) {
             throw new RuntimeException('Surat eksternal tidak ditemukan.');
         }
 
-        $this->db->where('id', (int)$id)->update('_surat_masuk', ['status' => $status_baru]);
+        $this->db->where('id', (int)$id)->update('surat_masuk', ['status' => $status_baru]);
         $this->add_status_history($id, $row['status'], $status_baru, $keterangan, $user_id);
         return $row['status'];
     }
@@ -284,10 +284,10 @@ class Surat_masuk_model extends CI_Model
         return $this->db->select(
             "sm.id, sm.nomor_agenda, sm.nomor_surat, sm.tanggal_surat, sm.tanggal_terima,
              sm.asal_nama, sm.perihal, sm.sifat_surat, sm.status, u.name AS pencatat,
-             (SELECT COUNT(*) FROM _surat_masuk_files f WHERE f.surat_masuk_id = sm.id) AS jumlah_file",
+             (SELECT COUNT(*) FROM surat_masuk_files f WHERE f.surat_masuk_id = sm.id) AS jumlah_file",
             FALSE
-        )->from('_surat_masuk sm')
-         ->join('_users u', 'u.id = sm.created_by')
+        )->from('surat_masuk sm')
+         ->join('users u', 'u.id = sm.created_by')
          ->where_in('sm.status', ['DITERIMA', 'DIVERIFIKASI'])
          ->order_by('sm.tanggal_terima', 'DESC')
          ->get()->result_array();
@@ -301,7 +301,7 @@ class Surat_masuk_model extends CI_Model
 
         /** @var array<string, mixed>|null $row */
         $row = $this->db->query(
-            'SELECT id, status FROM _surat_masuk WHERE id = ? FOR UPDATE', [(int)$id]
+            'SELECT id, status FROM surat_masuk WHERE id = ? FOR UPDATE', [(int)$id]
         )->row_array();
         if (!$row) {
             throw new RuntimeException('Surat masuk tidak ditemukan.');
@@ -316,7 +316,7 @@ class Surat_masuk_model extends CI_Model
                  ->set('verified_by', (int)$user_id)
                  ->set('verified_at', 'NOW()', FALSE)
                  ->where('id', (int)$id)
-                 ->update('_surat_masuk');
+                 ->update('surat_masuk');
 
         $ket = ($action === 'VERIFIKASI' ? 'Verifikasi administrasi: ' : 'Dikembalikan untuk perbaikan: ') . $notes;
         $this->add_status_history($id, $row['status'], $baru, $ket, $user_id);

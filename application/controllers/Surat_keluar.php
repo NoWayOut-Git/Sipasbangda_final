@@ -41,12 +41,12 @@ class Surat_keluar extends MY_Controller
 
     private function _get_units(): array
     {
-        return $this->db->order_by('id', 'ASC')->get('_units')->result_array();
+        return $this->db->order_by('id', 'ASC')->get('units')->result_array();
     }
 
     private function _find_unit(int $unitId): ?array
     {
-        $row = $this->db->get_where('_units', ['id' => $unitId])->row_array();
+        $row = $this->db->get_where('units', ['id' => $unitId])->row_array();
         return $row ?: NULL;
     }
 

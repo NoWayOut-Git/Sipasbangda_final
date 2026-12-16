@@ -16,7 +16,7 @@ class Unit_model extends CI_Model
     {
         return $this->db->query(
             "SELECT *
-             FROM _units
+             FROM units
              WHERE is_active::text IN ('1', 'true', 't', 'TRUE', 'Y', 'y')
                AND COALESCE(level_unit::text, '') IN ('ESELON_I', 'ESELON_II', 'SETDITJEN', 'DIRJEN')
              ORDER BY unit_name ASC, id ASC"
@@ -27,7 +27,7 @@ class Unit_model extends CI_Model
     {
         return $this->db->query(
             "SELECT *
-             FROM _units
+             FROM units
              ORDER BY id ASC"
         )->result_array();
     }
@@ -38,7 +38,7 @@ class Unit_model extends CI_Model
             return NULL;
         }
         $row = $this->db->query(
-            "SELECT * FROM _units WHERE id = ? LIMIT 1",
+            "SELECT * FROM units WHERE id = ? LIMIT 1",
             [$id]
         )->row_array();
         return $row ?: NULL;
@@ -56,7 +56,7 @@ class Unit_model extends CI_Model
             $insertData['parent_id'] = $data['parent_id'];
         }
 
-        if ($this->db->insert('_units', $insertData) === FALSE) {
+        if ($this->db->insert('units', $insertData) === FALSE) {
             return FALSE;
         }
 
@@ -66,7 +66,7 @@ class Unit_model extends CI_Model
         }
 
         $row = $this->db->query(
-            "SELECT id FROM _units WHERE unit_code = ? ORDER BY id DESC LIMIT 1",
+            "SELECT id FROM units WHERE unit_code = ? ORDER BY id DESC LIMIT 1",
             [$insertData['unit_code']]
         )->row_array();
         return (int) ($row['id'] ?? 0);
@@ -90,7 +90,7 @@ class Unit_model extends CI_Model
             $updateData['is_active'] = (string) $data['is_active'];
         }
 
-        return $this->db->where('id', $id)->update('_units', $updateData) !== FALSE;
+        return $this->db->where('id', $id)->update('units', $updateData) !== FALSE;
     }
 
     public function toggle_active(int $id): bool
@@ -101,6 +101,6 @@ class Unit_model extends CI_Model
         }
         $current = (string) ($unit['is_active'] ?? '1');
         $next    = in_array($current, ['1', 'true', 't', 'TRUE', 'Y', 'y'], TRUE) ? '0' : '1';
-        return $this->db->where('id', $id)->update('_units', ['is_active' => $next]) !== FALSE;
+        return $this->db->where('id', $id)->update('units', ['is_active' => $next]) !== FALSE;
     }
 }
