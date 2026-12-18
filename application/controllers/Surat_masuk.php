@@ -308,13 +308,12 @@ class Surat_masuk extends MY_Controller
             return;
         }
 
-        $this->load->view('surat_masuk_edit', [
+        $this->render('surat_masuk_edit', [
             'surat'        => $surat,
             'flashSuccess' => (string) $this->session->flashdata('success'),
             'flashError'   => (string) $this->session->flashdata('error'),
         ]);
     }
-
     public function update($id = 0)
     {
         if (!$this->_require_login()) {

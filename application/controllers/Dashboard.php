@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property CI_Input $input
  * @property CI_Loader $load
  * @property CI_Session $session
+ * @property Dashboard_model $Dashboard_model
  */
 class Dashboard extends MY_Controller
 {
@@ -15,6 +16,7 @@ class Dashboard extends MY_Controller
         $this->load->database();
         $this->load->library('session');
         $this->load->helper(['url', 'form', 'security']);
+        $this->load->model('Dashboard_model');
     }
 
     public function index()
@@ -24,53 +26,51 @@ class Dashboard extends MY_Controller
             return;
         }
 
-        $totalSuratMasuk  = (int) $this->db->count_all('surat_masuk');
-        $totalSuratKeluar = (int) $this->db->count_all('surat_keluar');
-        $totalDisposisi   = (int) $this->db->count_all('disposisi');
-        $totalUsers       = (int) $this->db->count_all('users');
+        $periodIn = [
+            'period'     => (string) $this->input->get('period', TRUE),
+            'year'       => (int) $this->input->get('year', TRUE),
+            'month'      => (int) $this->input->get('month', TRUE),
+            'start_date' => (string) $this->input->get('start_date', TRUE),
+            'end_date'   => (string) $this->input->get('end_date', TRUE),
+        ];
+        $unitId = (int) $this->input->get('unit_id', TRUE);
 
-        $disposisiAktif = (int) $this->db
-            ->where_not_in('status', ['SELESAI', 'DITUTUP', 'DIBATALKAN'])
-            ->count_all_results('disposisi_tujuan');
+        $period  = $this->Dashboard_model->resolve_period($periodIn);
+        $summary = $this->Dashboard_model->get_summary($period['start_dt'], $period['end_dt'], $unitId);
+        $chart   = $this->Dashboard_model->get_monthly_stats($period['year']);
 
-        $suratMasukTerbaru = $this->db
-            ->select('id, nomor_agenda, nomor_surat, tanggal_terima, asal_nama, perihal, sifat_surat, status')
-            ->from('surat_masuk')
-            ->order_by('id', 'DESC')
-            ->limit(5)
-            ->get()
-            ->result_array();
-
-        $suratKeluarTerbaru = $this->db
-            ->select('id, nomor_agenda, nomor_surat, nomor_nota_dinas, tanggal_nota_dinas, perihal, status')
-            ->from('surat_keluar')
-            ->order_by('id', 'DESC')
-            ->limit(5)
+        $masterUnits = $this->db
+            ->select('id, unit_name')
+            ->from('units')
+            ->where('is_active', 1)
+            ->order_by('unit_name', 'ASC')
             ->get()
             ->result_array();
 
         $data = [
-            'currentUser'         => [
-                'id'       => (int) $this->session->userdata('user_id'),
-                'unit_id'  => (int) $this->session->userdata('unit_id'),
-                'username' => (string) $this->session->userdata('username'),
-                'name'     => (string) $this->session->userdata('name'),
-                'email'    => (string) $this->session->userdata('email'),
-            ],
-            'stats'               => [
-                'surat_masuk'     => $totalSuratMasuk,
-                'surat_keluar'    => $totalSuratKeluar,
-                'disposisi'       => $totalDisposisi,
-                'disposisi_aktif' => $disposisiAktif,
-                'users'           => $totalUsers,
-            ],
-            'totalSuratMasuk'     => $totalSuratMasuk,
-            'totalSuratKeluar'    => $totalSuratKeluar,
-            'totalDisposisi'      => $totalDisposisi,
-            'disposisiAktif'      => $disposisiAktif,
-            'totalUsers'          => $totalUsers,
-            'suratMasukTerbaru'   => $suratMasukTerbaru,
-            'suratKeluarTerbaru'  => $suratKeluarTerbaru,
+            'filterPeriod'      => $period['period'],
+            'filterYear'        => $period['year'],
+            'filterMonth'       => $period['month'],
+            'filterUnitId'      => $unitId,
+            'currentYear'       => (int) date('Y'),
+            'startDate'         => $period['start_date'],
+            'endDate'           => $period['end_date'],
+            'labelPeriode'      => $period['label'],
+            'masterUnits'       => $masterUnits,
+            'totalSM'           => $summary['total_sm'],
+            'totalSK'           => $summary['total_sk'],
+            'totalBelumSelesai' => $summary['belum_selesai'],
+            'totalSelesai'      => $summary['selesai'],
+            'ratePenyelesaian'  => $summary['rate_penyelesaian'],
+            'totalTerlambat'    => $summary['terlambat'],
+            'totalDueSoon'      => $summary['due_soon'],
+            'chartYear'         => $period['year'],
+            'monthlyStats'      => $chart['stats'],
+            'maxChartVal'       => $chart['max'],
+            'overdueList'       => $this->Dashboard_model->get_overdue_list($unitId, 10),
+            'dueSoonList'       => $this->Dashboard_model->get_due_soon_list($unitId, 10),
+            'unitPerformance'   => $this->Dashboard_model->get_unit_performance($period['start_dt'], $period['end_dt'], $unitId),
+            'latestSM'          => $this->Dashboard_model->get_latest_surat_masuk(6),
         ];
 
         $this->render('index', $data);
