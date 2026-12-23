@@ -13,7 +13,6 @@ class Notifikasi_model extends CI_Model {
 
     // ---------- Hitungan (dipakai di setiap halaman & dashboard) ----------
 
-  
     /** @param int|string $user_id */
     public function count_unread($user_id) {
         return (int)$this->db->where('user_id', (int)$user_id)
@@ -21,7 +20,7 @@ class Notifikasi_model extends CI_Model {
             ->count_all_results('notifications');
     }
 
-    //yang mendesak: terlambat / mendekati batas waktu
+    // yang mendesak: terlambat / mendekati batas waktu
     /** @param int|string $user_id */
     public function count_urgent($user_id) {
         return (int)$this->db->where('user_id', (int)$user_id)
@@ -32,7 +31,7 @@ class Notifikasi_model extends CI_Model {
 
     // ---------- Daftar ----------
 
-    //$filter: all|unread|overdue|due_soon|disposisi|surat_masuk|surat_keluar
+    // $filter: all|unread|overdue|due_soon|disposisi|surat_masuk|surat_keluar
     /**
      * @param int|string $user_id
      * @param string     $filter
@@ -99,7 +98,7 @@ class Notifikasi_model extends CI_Model {
         return ['overdue' => $overdue, 'due_soon' => $due_soon, 'pending_sm' => $pending_sm];
     }
 
-    // ---------- Tandai & hapus (hanya milik pengguna sendiri) ----------
+    // ---------- Tandai & hapus (milik sendiri atau notifikasi umum user_id NULL) ----------
 
     /**
      * @param int|string $id
@@ -107,7 +106,8 @@ class Notifikasi_model extends CI_Model {
      */
     public function mark_read($id, $user_id) {
         $this->db->set('read_at', 'NOW()', FALSE)
-                 ->where(['id' => (int)$id, 'user_id' => (int)$user_id])
+                 ->where('id', (int)$id)
+                 ->where("(user_id = " . (int)$user_id . " OR user_id IS NULL)", NULL, FALSE)
                  ->where('read_at IS NULL', NULL, FALSE)
                  ->update('notifications');
         return $this->db->affected_rows() > 0;
@@ -119,7 +119,8 @@ class Notifikasi_model extends CI_Model {
      */
     public function mark_unread($id, $user_id) {
         $this->db->set('read_at', NULL)
-                 ->where(['id' => (int)$id, 'user_id' => (int)$user_id])
+                 ->where('id', (int)$id)
+                 ->where("(user_id = " . (int)$user_id . " OR user_id IS NULL)", NULL, FALSE)
                  ->update('notifications');
         return $this->db->affected_rows() > 0;
     }
@@ -139,7 +140,9 @@ class Notifikasi_model extends CI_Model {
      * @param int|string $user_id
      */
     public function delete($id, $user_id) {
-        $this->db->where(['id' => (int)$id, 'user_id' => (int)$user_id])->delete('notifications');
+        $this->db->where('id', (int)$id)
+                 ->where("(user_id = " . (int)$user_id . " OR user_id IS NULL)", NULL, FALSE)
+                 ->delete('notifications');
         return $this->db->affected_rows() > 0;
     }
 
@@ -154,7 +157,7 @@ class Notifikasi_model extends CI_Model {
 
     // ---------- Membuat notifikasi ----------
 
-    //tidak membuat duplikat (judul + entitas + pengguna yang sama) di hari yang sama
+    // tidak membuat duplikat notifikasi yang masih belum dibaca (judul + entitas + pengguna yang sama)
     /**
      * @param int|string      $user_id
      * @param string          $title
@@ -166,7 +169,7 @@ class Notifikasi_model extends CI_Model {
         $ada = $this->db->query(
             'SELECT id FROM notifications
              WHERE user_id = ? AND entity_type IS NOT DISTINCT FROM ? AND entity_id IS NOT DISTINCT FROM ?
-               AND title = ? AND created_at::date = CURRENT_DATE LIMIT 1',
+               AND title = ? AND read_at IS NULL LIMIT 1',
             [(int)$user_id, $entity_type, $entity_id !== NULL ? (int)$entity_id : NULL, $title]
         )->row_array();
         if ($ada) {
@@ -183,7 +186,7 @@ class Notifikasi_model extends CI_Model {
         return TRUE;
     }
 
-    //notifikasi/memo manual. Return: id notifikasi
+    // notifikasi/memo manual. Return: id notifikasi
     /**
      * @param int|string      $user_id
      * @param string          $title
@@ -205,7 +208,7 @@ class Notifikasi_model extends CI_Model {
         return $id;
     }
 
-    //siaran ke semua petugas aktif. Return: jumlah penerima
+    // siaran ke semua petugas aktif. Return: jumlah penerima
     /**
      * @param string          $title
      * @param string          $message
@@ -230,21 +233,20 @@ class Notifikasi_model extends CI_Model {
 
     // ---------- Daftar pengguna ----------
 
-    //id semua pengguna aktif
+    // id semua pengguna aktif
     public function get_active_user_ids() {
         $rows = $this->db->select('id')->where('is_active', 1)
             ->where('deleted_at IS NULL', NULL, FALSE)->get('users')->result_array();
         return array_map('intval', array_column($rows, 'id'));
     }
 
-    //untuk dropdown penerima
+    // untuk dropdown penerima
     public function get_active_users() {
         return $this->db->select('id, name, username')->where('is_active', 1)
             ->where('deleted_at IS NULL', NULL, FALSE)->order_by('name', 'ASC')
             ->get('users')->result_array();
     }
 
-    //
     /** @param array<int, string> $role_codes */
     public function get_active_user_ids_by_roles(array $role_codes) {
         if (!$role_codes) return [];
@@ -378,7 +380,8 @@ class Notifikasi_model extends CI_Model {
             "SELECT sm.id, sm.nomor_agenda, sm.perihal, sm.asal_nama, sm.tanggal_terima,
                     (CURRENT_DATE - sm.tanggal_terima::date) AS lama_hari
              FROM surat_masuk sm
-             WHERE sm.status IN ('DITERIMA','MENUNGGU_DISPOSISI') AND sm.perlu_tindak_lanjut = 1
+             WHERE COALESCE(sm.status, '') IN ('DITERIMA','MENUNGGU_DISPOSISI')
+               AND sm.tanggal_terima IS NOT NULL
                AND sm.tanggal_terima <= NOW() - INTERVAL '1 day'
              ORDER BY sm.tanggal_terima ASC"
         )->result_array();

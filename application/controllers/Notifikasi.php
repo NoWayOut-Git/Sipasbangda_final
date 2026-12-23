@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property CI_Input                                  $input
  * @property CI_Loader                                 $load
  * @property CI_Session                                $session
+ * @property Notifikasi_model                          $Notifikasi_model
  */
 class Notifikasi extends MY_Controller
 {
@@ -25,6 +26,7 @@ class Notifikasi extends MY_Controller
         $this->load->database();
         $this->load->library('session');
         $this->load->helper(['url', 'form', 'security']);
+        $this->load->model('Notifikasi_model');
     }
 
     private function _require_login(): bool
@@ -72,7 +74,7 @@ class Notifikasi extends MY_Controller
         $urgentCount   = 0;
 
         if ($this->_table_exists('notifications')) {
-            $where = [];
+            $where  = [];
             $params = [];
 
             if ($filter === 'unread') {
@@ -90,81 +92,71 @@ class Notifikasi extends MY_Controller
             }
 
             if ($userId > 0) {
-                $where[] = '(user_id IS NULL OR user_id = ?)';
-                $params[] = $userId;
+                $cekMilik = $this->db->query(
+                    'SELECT 1 FROM notifications WHERE (user_id IS NULL OR user_id = ?) LIMIT 1',
+                    [$userId]
+                )->row_array();
+                if (!empty($cekMilik)) {
+                    $where[]  = '(user_id IS NULL OR user_id = ?)';
+                    $params[] = $userId;
+                }
             }
 
             $sql = 'SELECT * FROM notifications';
             if (!empty($where)) {
                 $sql .= ' WHERE ' . implode(' AND ', $where);
             }
-            $sql .= ' ORDER BY created_at DESC, id DESC LIMIT 200';
+            $sql .= ' ORDER BY (read_at IS NULL) DESC, created_at DESC, id DESC LIMIT 200';
             $notifications = $this->db->query($sql, $params ?: FALSE)->result_array();
 
-            $unreadSql = 'SELECT COUNT(*) AS jml FROM notifications WHERE read_at IS NULL';
+            $unreadSql    = 'SELECT COUNT(*) AS jml FROM notifications WHERE read_at IS NULL';
             $unreadParams = [];
             if ($userId > 0) {
-                $unreadSql .= ' AND (user_id IS NULL OR user_id = ?)';
-                $unreadParams[] = $userId;
+                $cekUnreadMilik = $this->db->query(
+                    'SELECT 1 FROM notifications WHERE read_at IS NULL AND (user_id IS NULL OR user_id = ?) LIMIT 1',
+                    [$userId]
+                )->row_array();
+                if (!empty($cekUnreadMilik)) {
+                    $unreadSql     .= ' AND (user_id IS NULL OR user_id = ?)';
+                    $unreadParams[] = $userId;
+                }
             }
-            $unreadRow = $this->db->query($unreadSql, $unreadParams ?: FALSE)->row_array();
+            $unreadRow   = $this->db->query($unreadSql, $unreadParams ?: FALSE)->row_array();
             $unreadCount = (int) ($unreadRow['jml'] ?? 0);
 
-            $urgentRow = $this->db->query(
-                "SELECT COUNT(*) AS jml FROM notifications
-                 WHERE read_at IS NULL
-                   AND (UPPER(COALESCE(title, '')) LIKE '%TERLAMBAT%' OR UPPER(COALESCE(title, '')) LIKE '%OVERDUE%')"
-            )->row_array();
+            $urgentSql = "SELECT COUNT(*) AS jml FROM notifications
+                          WHERE read_at IS NULL
+                            AND (UPPER(COALESCE(title, '')) LIKE '%TERLAMBAT%'
+                                 OR UPPER(COALESCE(title, '')) LIKE '%OVERDUE%'
+                                 OR UPPER(COALESCE(title, '')) LIKE '%BATAS WAKTU%'
+                                 OR UPPER(COALESCE(title, '')) LIKE '%JATUH TEMPO%')";
+            $urgentParams = [];
+            if ($userId > 0) {
+                $cekUrgentMilik = $this->db->query(
+                    "SELECT 1 FROM notifications
+                     WHERE read_at IS NULL
+                       AND (UPPER(COALESCE(title, '')) LIKE '%TERLAMBAT%'
+                            OR UPPER(COALESCE(title, '')) LIKE '%OVERDUE%'
+                            OR UPPER(COALESCE(title, '')) LIKE '%BATAS WAKTU%'
+                            OR UPPER(COALESCE(title, '')) LIKE '%JATUH TEMPO%')
+                       AND (user_id IS NULL OR user_id = ?) LIMIT 1",
+                    [$userId]
+                )->row_array();
+                if (!empty($cekUrgentMilik)) {
+                    $urgentSql     .= ' AND (user_id IS NULL OR user_id = ?)';
+                    $urgentParams[] = $userId;
+                }
+            }
+            $urgentRow   = $this->db->query($urgentSql, $urgentParams ?: FALSE)->row_array();
             $urgentCount = (int) ($urgentRow['jml'] ?? 0);
         }
 
-        $kpiOverdue = 0;
-        $kpiDueSoon = 0;
-        if ($this->_table_exists('disposisi_tujuan')) {
-            $rowOverdue = $this->db->query(
-                "SELECT COUNT(*) AS jml
-                 FROM disposisi_tujuan
-                 WHERE batas_waktu IS NOT NULL
-                   AND TRIM(batas_waktu::text) <> ''
-                   AND NULLIF(TRIM(batas_waktu::text), '')::date < CURRENT_DATE
-                   AND COALESCE(status, '') NOT IN ('SELESAI', 'DITUTUP', 'DIBATALKAN')"
-            )->row_array();
-            $kpiOverdue = (int) ($rowOverdue['jml'] ?? 0);
+        $kpi          = $this->Notifikasi_model->get_kpi();
+        $kpiOverdue   = (int) ($kpi['overdue'] ?? 0);
+        $kpiDueSoon   = (int) ($kpi['due_soon'] ?? 0);
+        $kpiPendingSM = (int) ($kpi['pending_sm'] ?? 0);
 
-            $rowDueSoon = $this->db->query(
-                "SELECT COUNT(*) AS jml
-                 FROM disposisi_tujuan
-                 WHERE batas_waktu IS NOT NULL
-                   AND TRIM(batas_waktu::text) <> ''
-                   AND NULLIF(TRIM(batas_waktu::text), '')::date >= CURRENT_DATE
-                   AND NULLIF(TRIM(batas_waktu::text), '')::date <= (CURRENT_DATE + INTERVAL '3 days')::date
-                   AND COALESCE(status, '') NOT IN ('SELESAI', 'DITUTUP', 'DIBATALKAN')"
-            )->row_array();
-            $kpiDueSoon = (int) ($rowDueSoon['jml'] ?? 0);
-        }
-
-        $kpiPendingSM = 0;
-        if ($this->_table_exists('surat_masuk')) {
-            $rowPending = $this->db->query(
-                "SELECT COUNT(*) AS jml
-                 FROM surat_masuk
-                 WHERE COALESCE(status, '') IN ('DITERIMA', 'DIVERIFIKASI', 'MENUNGGU_DISPOSISI')
-                   AND tanggal_terima IS NOT NULL
-                   AND TRIM(tanggal_terima::text) <> ''
-                   AND NULLIF(TRIM(tanggal_terima::text), '')::timestamp <= (NOW() - INTERVAL '24 hours')::timestamp"
-            )->row_array();
-            $kpiPendingSM = (int) ($rowPending['jml'] ?? 0);
-        }
-
-        $activeUsers = [];
-        if ($this->_table_exists('users')) {
-            $activeUsers = $this->db->query(
-                "SELECT id, name, username
-                 FROM users
-                 WHERE is_active::text IN ('1', 'true', 't', 'TRUE', 'Y', 'y')
-                 ORDER BY name ASC"
-            )->result_array();
-        }
+        $activeUsers = $this->Notifikasi_model->get_active_users();
 
         $this->render('notifikasi', [
             'filter'        => $filter,
@@ -184,7 +176,20 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
-        $this->session->set_flashdata('success', 'Pengingat berhasil disinkronkan.');
+
+        if ($this->_table_exists('notifications')) {
+            $stat = $this->Notifikasi_model->generate_reminders();
+            $this->session->set_flashdata(
+                'success',
+                sprintf(
+                    'Pengingat disinkronkan (%d notifikasi baru dibuat).',
+                    (int) ($stat['new_notifications_created'] ?? 0)
+                )
+            );
+        } else {
+            $this->session->set_flashdata('error', 'Tabel notifications belum tersedia di database.');
+        }
+
         redirect('notifikasi');
     }
 
@@ -193,8 +198,13 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
+        $userId = $this->_current_user_id();
         if ($this->_table_exists('notifications')) {
-            $this->db->query('UPDATE notifications SET read_at = NOW() WHERE read_at IS NULL');
+            if ($userId > 0) {
+                $this->db->query('UPDATE notifications SET read_at = NOW() WHERE read_at IS NULL AND (user_id IS NULL OR user_id = ?)', [$userId]);
+            } else {
+                $this->db->query('UPDATE notifications SET read_at = NOW() WHERE read_at IS NULL');
+            }
         }
         $this->session->set_flashdata('success', 'Semua notifikasi ditandai sudah dibaca.');
         redirect('notifikasi');
@@ -205,8 +215,13 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
+        $userId = $this->_current_user_id();
         if ($this->_table_exists('notifications')) {
-            $this->db->query('DELETE FROM notifications WHERE read_at IS NOT NULL');
+            if ($userId > 0) {
+                $this->db->query('DELETE FROM notifications WHERE read_at IS NOT NULL AND (user_id IS NULL OR user_id = ?)', [$userId]);
+            } else {
+                $this->db->query('DELETE FROM notifications WHERE read_at IS NOT NULL');
+            }
         }
         $this->session->set_flashdata('success', 'Notifikasi yang sudah dibaca telah dibersihkan.');
         redirect('notifikasi');
@@ -219,12 +234,13 @@ class Notifikasi extends MY_Controller
         }
         $id     = (int) $this->input->post('id', TRUE);
         $action = (string) $this->input->post('action', TRUE);
+        $userId = $this->_current_user_id();
 
         if ($id > 0 && $this->_table_exists('notifications')) {
             if ($action === 'mark_read') {
-                $this->db->query('UPDATE notifications SET read_at = NOW() WHERE id = ?', [$id]);
+                $this->Notifikasi_model->mark_read($id, $userId);
             } elseif ($action === 'mark_unread') {
-                $this->db->query('UPDATE notifications SET read_at = NULL WHERE id = ?', [$id]);
+                $this->Notifikasi_model->mark_unread($id, $userId);
             }
         }
         redirect('notifikasi');
@@ -235,9 +251,10 @@ class Notifikasi extends MY_Controller
         if (!$this->_require_login()) {
             return;
         }
-        $id = (int) $this->input->post('id', TRUE);
+        $id     = (int) $this->input->post('id', TRUE);
+        $userId = $this->_current_user_id();
         if ($id > 0 && $this->_table_exists('notifications')) {
-            $this->db->query('DELETE FROM notifications WHERE id = ?', [$id]);
+            $this->Notifikasi_model->delete($id, $userId);
         }
         redirect('notifikasi');
     }
@@ -262,15 +279,23 @@ class Notifikasi extends MY_Controller
         }
 
         if ($this->_table_exists('notifications')) {
-            $uid = ($targetType === 'all' || $targetUserId <= 0) ? NULL : $targetUserId;
-            $this->db->insert('notifications', [
-                'user_id'     => $uid,
-                'title'       => $title,
-                'message'     => $message,
-                'entity_type' => $entityType !== '' ? $entityType : NULL,
-                'entity_id'   => $entityId > 0 ? $entityId : NULL,
-                'created_at'  => date('Y-m-d H:i:s'),
-            ]);
+            $eType = $entityType !== '' ? $entityType : NULL;
+            $eId   = $entityId > 0 ? $entityId : NULL;
+
+            if ($targetType === 'all') {
+                $this->Notifikasi_model->broadcast($title, $message, $eType, $eId);
+            } elseif ($targetUserId > 0) {
+                $this->Notifikasi_model->create_manual($targetUserId, $title, $message, $eType, $eId);
+            } else {
+                $this->db->insert('notifications', [
+                    'user_id'     => NULL,
+                    'title'       => $title,
+                    'message'     => $message,
+                    'entity_type' => $eType,
+                    'entity_id'   => $eId,
+                    'created_at'  => date('Y-m-d H:i:s'),
+                ]);
+            }
             $this->session->set_flashdata('success', 'Pengingat manual berhasil dikirim.');
         } else {
             $this->session->set_flashdata('error', 'Tabel notifications belum tersedia di database.');
