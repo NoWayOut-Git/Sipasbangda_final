@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property CI_DB_query_builder $db
  * @property CI_Input $input
  * @property CI_Loader $load
+ * @property Monitoring_model $monitoring_model
  */
 class Monitoring extends MY_Controller
 {
@@ -13,6 +14,7 @@ class Monitoring extends MY_Controller
         parent::__construct();
         $this->load->database();
         $this->load->helper(['url', 'form', 'security']);
+        $this->load->model('Monitoring_model', 'monitoring_model');
     }
 
     public function index()
@@ -83,12 +85,17 @@ class Monitoring extends MY_Controller
     public function riwayat()
     {
         $jenisParam = strtolower(trim((string) $this->input->get('jenis', TRUE)));
-        $jenis      = $jenisParam === 'sk' ? 'sk' : 'sm';
-        $q          = trim((string) $this->input->get('q', TRUE));
+        $filterJenis = in_array($jenisParam, ['all', 'sm', 'sk'], TRUE) ? $jenisParam : 'all';
+        $search      = trim((string) $this->input->get('q', TRUE));
+
+        $rows = $this->monitoring_model->get_history_feed($filterJenis, $search);
 
         $data = [
-            'jenis' => $jenis,
-            'q'     => $q,
+            'filterJenis'     => $filterJenis,
+            'search'          => $search,
+            'rows'            => $rows,
+            'canManage'       => TRUE,
+            'statusSmOptions' => ['BELUM_DIDISTRIBUSIKAN', 'DIDISTRIBUSIKAN', 'DITERIMA', 'DALAM_PROSES', 'MENUNGGU_VERIFIKASI', 'SELESAI', 'DITUTUP', 'DIBATALKAN'],
         ];
 
         $this->render('monitoring_riwayat', $data);

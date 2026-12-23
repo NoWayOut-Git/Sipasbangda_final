@@ -40,214 +40,214 @@ $tabUrl = function ($key) use ($keep) {
 ?>
 
 <style>
-    .ars-page {
-        --ars-surface: #ffffff;
-        --ars-border: #e2e8f0;
-        --ars-text: #0f172a;
-        --ars-muted: #64748b;
-        --ars-navy: #0f2744;
-        --ars-blue: #1d4ed8;
-        color: var(--ars-text);
-    }
+.ars-page {
+    --ars-surface: #ffffff;
+    --ars-border: #e2e8f0;
+    --ars-text: #0f172a;
+    --ars-muted: #64748b;
+    --ars-navy: #0f2744;
+    --ars-blue: #1d4ed8;
+    color: var(--ars-text);
+}
 
-    .ars-page h1 {
-        margin: 0 0 6px;
-        font-size: 22px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        color: var(--ars-navy);
-    }
+.ars-page h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ars-navy);
+}
 
-    .ars-page .muted {
-        color: var(--ars-muted);
-        font-size: 13px;
-        line-height: 1.5;
-    }
+.ars-page .muted {
+    color: var(--ars-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
 
-    .ars-page .notice {
-        padding: 12px 16px;
-        border-radius: 10px;
-        margin: 12px 0;
-        font-size: 13px;
-        font-weight: 600;
-        background: #f0fdf4;
-        color: #166534;
-        border: 1px solid #86efac;
-    }
+.ars-page .notice {
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin: 12px 0;
+    font-size: 13px;
+    font-weight: 600;
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #86efac;
+}
 
-    .ars-page .notice.err {
-        background: #fef2f2;
-        color: #991b1b;
-        border-color: #fecaca;
-    }
+.ars-page .notice.err {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
 
-    .ars-page .panel.pad {
-        background: var(--ars-surface);
-        border: 1px solid var(--ars-border);
-        border-radius: 14px;
-        padding: 18px 20px;
-        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
-    }
+.ars-page .panel.pad {
+    background: var(--ars-surface);
+    border: 1px solid var(--ars-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+}
 
-    .ars-page .panel.pad h2 {
-        margin: 0 0 14px;
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--ars-navy);
-        letter-spacing: -0.01em;
-    }
+.ars-page .panel.pad h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ars-navy);
+    letter-spacing: -0.01em;
+}
 
-    .ars-page .form-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 14px;
-    }
+.ars-page .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+}
 
-    .ars-page label {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #334155;
-    }
+.ars-page label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+}
 
-    .ars-page input[type="search"],
-    .ars-page input[type="file"],
-    .ars-page select {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 8px 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 9px;
-        background: #ffffff;
-        color: var(--ars-text);
-        font-family: inherit;
-        font-size: 13px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
+.ars-page input[type="search"],
+.ars-page input[type="file"],
+.ars-page select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: var(--ars-text);
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
 
-    .ars-page input[type="search"]:focus,
-    .ars-page input[type="file"]:focus,
-    .ars-page select:focus {
-        outline: none;
-        border-color: var(--ars-blue);
-        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-    }
+.ars-page input[type="search"]:focus,
+.ars-page input[type="file"]:focus,
+.ars-page select:focus {
+    outline: none;
+    border-color: var(--ars-blue);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
 
-    .ars-page .field-hint {
-        font-size: 11px;
-        font-weight: 400;
-        color: var(--ars-muted);
-    }
+.ars-page .field-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--ars-muted);
+}
 
-    .ars-page .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        border: none;
-        border-radius: 9px;
-        padding: 9px 14px;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-        cursor: pointer;
-        transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
-    }
+.ars-page .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 9px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
 
-    .ars-page .btn:active {
-        transform: scale(0.98);
-    }
+.ars-page .btn:active {
+    transform: scale(0.98);
+}
 
-    .ars-page .btn.primary {
-        background: linear-gradient(135deg, var(--ars-navy) 0%, var(--ars-blue) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
-    }
+.ars-page .btn.primary {
+    background: linear-gradient(135deg, var(--ars-navy) 0%, var(--ars-blue) 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
+}
 
-    .ars-page .btn.primary:hover {
-        filter: brightness(1.06);
-    }
+.ars-page .btn.primary:hover {
+    filter: brightness(1.06);
+}
 
-    .ars-page .btn.small {
-        padding: 6px 11px;
-        font-size: 12px;
-        border-radius: 999px;
-    }
+.ars-page .btn.small {
+    padding: 6px 11px;
+    font-size: 12px;
+    border-radius: 999px;
+}
 
-    .ars-page .table-wrap {
-        overflow-x: auto;
-        border: 1px solid var(--ars-border);
-        border-radius: 11px;
-    }
+.ars-page .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--ars-border);
+    border-radius: 11px;
+}
 
-    .ars-page table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-    }
+.ars-page table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
 
-    .ars-page thead th {
-        background: #f8fafc;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        padding: 12px;
-        border-bottom: 1px solid var(--ars-border);
-        text-align: left;
-    }
+.ars-page thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px;
+    border-bottom: 1px solid var(--ars-border);
+    text-align: left;
+}
 
-    .ars-page tbody td {
-        padding: 12px;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-    }
+.ars-page tbody td {
+    padding: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
 
-    .ars-page tbody tr:last-child td {
-        border-bottom: none;
-    }
+.ars-page tbody tr:last-child td {
+    border-bottom: none;
+}
 
-    .ars-page tbody tr {
-        transition: background-color 0.14s ease;
-    }
+.ars-page tbody tr {
+    transition: background-color 0.14s ease;
+}
 
-    .ars-page tbody tr:hover {
-        background-color: #f8fafc;
-    }
+.ars-page tbody tr:hover {
+    background-color: #f8fafc;
+}
 
-    .ars-page tbody td small {
-        display: block;
-        color: var(--ars-muted);
-        margin-top: 2px;
-    }
+.ars-page tbody td small {
+    display: block;
+    color: var(--ars-muted);
+    margin-top: 2px;
+}
 
-    .ars-page .empty {
-        text-align: center;
-        padding: 32px 16px !important;
-        color: var(--ars-muted);
-        font-style: italic;
-    }
+.ars-page .empty {
+    text-align: center;
+    padding: 32px 16px !important;
+    color: var(--ars-muted);
+    font-style: italic;
+}
 
-    .ars-page .action-link {
-        display: inline-flex;
-        align-items: center;
-        padding: 5px 10px;
-        border-radius: 7px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #1d4ed8;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        text-decoration: none;
-        transition: background-color 0.14s ease;
-    }
+.ars-page .action-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    text-decoration: none;
+    transition: background-color 0.14s ease;
+}
 
-    .ars-page .action-link:hover {
-        background: #dbeafe;
-    }
+.ars-page .action-link:hover {
+    background: #dbeafe;
+}
 </style>
 
 <div class="ars-page">
@@ -260,28 +260,25 @@ $tabUrl = function ($key) use ($keep) {
     </p>
 
     <?php if ($notice): ?>
-        <div class="notice">
-            <?= html_escape($notice) ?>
-        </div>
+    <div class="notice">
+        <?= html_escape($notice) ?>
+    </div>
     <?php endif; ?>
 
     <?php if ($error): ?>
-        <div class="notice err">
-            <?= html_escape($error) ?>
-        </div>
+    <div class="notice err">
+        <?= html_escape($error) ?>
+    </div>
     <?php endif; ?>
 
     <section class="panel pad">
 
         <h2>Unggah dokumen</h2>
 
-        <form method="post"
-              action="<?= site_url('arsip/upload') ?>"
-              enctype="multipart/form-data">
+        <form method="post" action="<?= site_url('arsip/upload') ?>" enctype="multipart/form-data">
 
-            <input type="hidden"
-                   name="<?= $this->security->get_csrf_token_name() ?>"
-                   value="<?= $this->security->get_csrf_hash() ?>">
+            <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>"
+                value="<?= $this->security->get_csrf_hash() ?>">
 
             <div class="form-grid">
 
@@ -300,28 +297,25 @@ $tabUrl = function ($key) use ($keep) {
                         <option value="">Pilih data</option>
 
                         <?php foreach ($incoming as $r): ?>
-                            <option data-type="SURAT_MASUK"
-                                    value="<?= (int) $r['id'] ?>">
-                                <?= html_escape($r['nomor_agenda'] . ' — ' . $r['perihal']) ?>
-                            </option>
+                        <option data-type="SURAT_MASUK" value="<?= (int) $r['id'] ?>">
+                            <?= html_escape($r['nomor_agenda'] . ' — ' . $r['perihal']) ?>
+                        </option>
                         <?php endforeach; ?>
 
                         <?php foreach ($outgoing as $r): ?>
-                            <option data-type="SURAT_KELUAR"
-                                    value="<?= (int) $r['id'] ?>">
-                                <?= html_escape($r['nomor_agenda'] . ' — ' . $r['perihal']) ?>
-                            </option>
+                        <option data-type="SURAT_KELUAR" value="<?= (int) $r['id'] ?>">
+                            <?= html_escape($r['nomor_agenda'] . ' — ' . $r['perihal']) ?>
+                        </option>
                         <?php endforeach; ?>
 
                         <?php foreach ($updates as $r): ?>
-                            <option data-type="MONITORING"
-                                    value="<?= (int) $r['id'] ?>">
-                                <?= html_escape(
+                        <option data-type="MONITORING" value="<?= (int) $r['id'] ?>">
+                            <?= html_escape(
                                     $r['nomor_agenda'] . ' — ' .
                                     $r['unit_name'] . ' — ' .
                                     date('d-m-Y H:i', strtotime($r['tanggal_informasi']))
                                 ) ?>
-                            </option>
+                        </option>
                         <?php endforeach; ?>
 
                     </select>
@@ -329,18 +323,13 @@ $tabUrl = function ($key) use ($keep) {
 
                 <label>
                     Kategori dokumen *
-                    <select name="kategori_file"
-                            id="kategori_file"
-                            required>
+                    <select name="kategori_file" id="kategori_file" required>
                     </select>
                 </label>
 
                 <label>
                     File PDF *
-                    <input type="file"
-                           name="dokumen"
-                           accept="application/pdf,.pdf"
-                           required>
+                    <input type="file" name="dokumen" accept="application/pdf,.pdf" required>
 
                     <span class="field-hint">
                         Maksimal 10 MB. Untuk tahap ini hanya PDF.
@@ -363,23 +352,17 @@ $tabUrl = function ($key) use ($keep) {
 
         <h2>Daftar arsip digital</h2>
 
-        <form method="get"
-              action="<?= site_url('arsip') ?>"
-              style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 12px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+        <form method="get" action="<?= site_url('arsip') ?>"
+            style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 12px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
 
             <?php if ($filter !== ''): ?>
-                <input type="hidden"
-                       name="f"
-                       value="<?= html_escape($filter) ?>">
+            <input type="hidden" name="f" value="<?= html_escape($filter) ?>">
             <?php endif; ?>
 
             <label style="flex:2 1 260px;margin:0">
                 Cari
-                <input type="search"
-                       name="q"
-                       value="<?= html_escape($q) ?>"
-                       maxlength="100"
-                       placeholder="Nomor agenda, nomor surat, asal surat, perihal, nama file, No. Agenda Sesditjen">
+                <input type="search" name="q" value="<?= html_escape($q) ?>" maxlength="100"
+                    placeholder="Nomor agenda, nomor surat, asal surat, perihal, nama file, No. Agenda Sesditjen">
             </label>
 
             <label style="flex:1 1 150px;margin:0">
@@ -389,10 +372,9 @@ $tabUrl = function ($key) use ($keep) {
                     <option value="">Semua jenis</option>
 
                     <?php foreach ($tipeOpts as $k => $lbl): ?>
-                        <option value="<?= html_escape($k) ?>"
-                            <?= $tipe === $k ? 'selected' : '' ?>>
-                            <?= html_escape($lbl) ?>
-                        </option>
+                    <option value="<?= html_escape($k) ?>" <?= $tipe === $k ? 'selected' : '' ?>>
+                        <?= html_escape($lbl) ?>
+                    </option>
                     <?php endforeach; ?>
 
                 </select>
@@ -405,13 +387,11 @@ $tabUrl = function ($key) use ($keep) {
                 </button>
 
                 <?php if ($isSearching): ?>
-                    <a class="btn"
-                       href="<?= $filter !== ''
+                <a class="btn" href="<?= $filter !== ''
                            ? site_url('arsip') . '?f=' . urlencode($filter)
-                           : site_url('arsip') ?>"
-                       style="background:#fff;border:1px solid #cbd5e1;color:#334155">
-                        Reset
-                    </a>
+                           : site_url('arsip') ?>" style="background:#fff;border:1px solid #cbd5e1;color:#334155">
+                    Reset
+                </a>
                 <?php endif; ?>
 
             </div>
@@ -419,30 +399,28 @@ $tabUrl = function ($key) use ($keep) {
         </form>
 
         <?php if ($isSearching): ?>
-            <p class="muted" style="margin:0 0 8px;font-size:13px">
+        <p class="muted" style="margin:0 0 8px;font-size:13px">
 
-                Ditemukan <b><?= count($files) ?></b> dokumen
+            Ditemukan <b><?= count($files) ?></b> dokumen
 
-                <?= count($files) >= 200
+            <?= count($files) >= 200
                     ? '(ditampilkan maksimal 200, persempit pencarian)'
                     : '' ?>.
 
-            </p>
+        </p>
         <?php endif; ?>
 
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px">
 
             <?php foreach ($tabs as $k => $lbl): ?>
 
-                <a href="<?= html_escape($tabUrl($k)) ?>"
-                   class="btn small"
-                   style="<?= $filter === $k
+            <a href="<?= html_escape($tabUrl($k)) ?>" class="btn small" style="<?= $filter === $k
                        ? 'background:#2563eb;color:#fff'
                        : 'background:#f1f5f9;border:1px solid #cbd5e1;color:#334155' ?>">
 
-                    <?= html_escape($lbl) ?>
+                <?= html_escape($lbl) ?>
 
-                </a>
+            </a>
 
             <?php endforeach; ?>
 
@@ -468,76 +446,75 @@ $tabUrl = function ($key) use ($keep) {
 
                     <?php foreach ($files as $f): ?>
 
-                        <tr>
+                    <tr>
 
-                            <td>
-                                <?= html_escape(
+                        <td>
+                            <?= html_escape(
                                     date('d-m-Y H:i', strtotime($f['created_at']))
                                 ) ?>
-                            </td>
+                        </td>
 
-                            <td>
-                                <b>
-                                    <?= html_escape($f['nomor_agenda']) ?>
-                                </b>
+                        <td>
+                            <b>
+                                <?= html_escape($f['nomor_agenda']) ?>
+                            </b>
 
-                                <small>
-                                    <?= html_escape($f['perihal']) ?>
-                                </small>
-                            </td>
+                            <small>
+                                <?= html_escape($f['perihal']) ?>
+                            </small>
+                        </td>
 
-                            <td>
-                                <?= html_escape(
+                        <td>
+                            <?= html_escape(
                                     isset($kategoriLabel[$f['kategori']])
                                         ? $kategoriLabel[$f['kategori']]
                                         : $f['kategori']
                                 ) ?>
-                            </td>
+                        </td>
 
-                            <td>
-                                <?= html_escape($f['original_name']) ?>
-                            </td>
+                        <td>
+                            <?= html_escape($f['original_name']) ?>
+                        </td>
 
-                            <td>
-                                <?= html_escape((string) $f['versi']) ?>
-                            </td>
+                        <td>
+                            <?= html_escape((string) $f['versi']) ?>
+                        </td>
 
-                            <td>
-                                <?= number_format(
+                        <td>
+                            <?= number_format(
                                     (int) $f['size_bytes'] / 1024,
                                     1,
                                     ',',
                                     '.'
                                 ) ?> KB
-                            </td>
+                        </td>
 
-                            <td>
-                                <a class="action-link"
-                                   href="<?= site_url(
+                        <td>
+                            <a class="action-link" href="<?= site_url(
                                        'arsip/download/' .
                                        rawurlencode($f['tipe']) . '/' .
                                        (int) $f['file_id']
                                    ) ?>">
-                                    Unduh
-                                </a>
-                            </td>
+                                Unduh
+                            </a>
+                        </td>
 
-                        </tr>
+                    </tr>
 
                     <?php endforeach; ?>
 
 
                     <?php if (empty($files)): ?>
 
-                        <tr>
-                            <td colspan="7" class="empty">
+                    <tr>
+                        <td colspan="7" class="empty">
 
-                                <?= $isSearching
+                            <?= $isSearching
                                     ? 'Tidak ada dokumen yang cocok dengan pencarian.'
                                     : 'Belum ada dokumen diarsipkan.' ?>
 
-                            </td>
-                        </tr>
+                        </td>
+                    </tr>
 
                     <?php endif; ?>
 

@@ -45,31 +45,43 @@ class Arsip extends MY_Controller
             return;
         }
 
-        $tab  = strtoupper(trim((string) $this->input->get('tab', TRUE)));
-        $q    = trim((string) $this->input->get('q', TRUE));
-        $tipe = strtoupper(trim((string) $this->input->get('tipe', TRUE)));
+        $filterParam = strtoupper(trim((string) $this->input->get('f', TRUE)));
+        $tabParam    = strtoupper(trim((string) $this->input->get('tab', TRUE)));
+        $filter      = $filterParam !== '' ? $filterParam : $tabParam;
+        $q           = trim((string) $this->input->get('q', TRUE));
+        $tipe        = strtoupper(trim((string) $this->input->get('tipe', TRUE)));
 
-        if (!isset(Arsip_model::TAB[$tab])) {
-            $tab = '';
+        if (!isset(Arsip_model::TAB[$filter])) {
+            $filter = '';
         }
         if (!isset(Arsip_model::OPSI_TIPE[$tipe])) {
             $tipe = '';
         }
 
+        $files = $this->Arsip_model->cari_arsip($filter, $q, $tipe, 200);
+
         $this->render('arsip/index', [
-            'tab'              => $tab,
+            'tab'              => $filter,
+            'filter'           => $filter,
             'q'                => $q,
             'tipe'             => $tipe,
             'tabs'             => Arsip_model::TAB,
             'opsiTipe'         => Arsip_model::OPSI_TIPE,
             'kategoriPerJenis' => Arsip_model::KATEGORI_PER_JENIS,
             'labelKategori'    => Arsip_model::LABEL_KATEGORI,
-            'items'            => $this->Arsip_model->cari_arsip($tab, $q, $tipe, 200),
+            'kategoriLabel'    => Arsip_model::LABEL_KATEGORI,
+            'items'            => $files,
+            'files'            => $files,
             'suratMasukList'   => $this->Arsip_model->get_dropdown_surat_masuk(300),
             'suratKeluarList'  => $this->Arsip_model->get_dropdown_surat_keluar(300),
             'monitoringList'   => $this->Arsip_model->get_dropdown_monitoring(300),
+            'incoming'         => $this->Arsip_model->get_dropdown_surat_masuk(300),
+            'outgoing'         => $this->Arsip_model->get_dropdown_surat_keluar(300),
+            'updates'          => $this->Arsip_model->get_dropdown_monitoring(300),
             'flashSuccess'     => (string) $this->session->flashdata('success'),
             'flashError'       => (string) $this->session->flashdata('error'),
+            'notice'           => (string) $this->session->flashdata('success'),
+            'error'            => (string) $this->session->flashdata('error'),
         ]);
     }
 
@@ -84,16 +96,23 @@ class Arsip extends MY_Controller
             return;
         }
 
-        $jenis    = strtoupper(trim((string) $this->input->post('jenis', TRUE)));
-        $kategori = strtoupper(trim((string) $this->input->post('kategori', TRUE)));
-        $userId   = $this->_current_user_id();
+        $jenisPost    = strtoupper(trim((string) $this->input->post('jenis', TRUE)));
+        $entityType   = strtoupper(trim((string) $this->input->post('entity_type', TRUE)));
+        $jenis        = $jenisPost !== '' ? $jenisPost : $entityType;
 
-        $entityMap = [
+        $kategoriPost = strtoupper(trim((string) $this->input->post('kategori', TRUE)));
+        $kategoriFile = strtoupper(trim((string) $this->input->post('kategori_file', TRUE)));
+        $kategori     = $kategoriPost !== '' ? $kategoriPost : $kategoriFile;
+
+        $userId = $this->_current_user_id();
+
+        $entityIdPost = (int) $this->input->post('entity_id', TRUE);
+        $entityMap    = [
             'SURAT_MASUK'  => (int) $this->input->post('surat_masuk_id', TRUE),
             'SURAT_KELUAR' => (int) $this->input->post('surat_keluar_id', TRUE),
             'MONITORING'   => (int) $this->input->post('monitoring_update_id', TRUE),
         ];
-        $entityId = $entityMap[$jenis] ?? 0;
+        $entityId = ($entityMap[$jenis] ?? 0) > 0 ? $entityMap[$jenis] : $entityIdPost;
 
         if (!in_array($jenis, Arsip_model::JENIS_VALID, TRUE) || $entityId <= 0 || !$this->Arsip_model->kategori_valid($jenis, $kategori)) {
             $this->session->set_flashdata('error', 'Jenis arsip, target data, atau kategori dokumen tidak valid.');
@@ -101,7 +120,8 @@ class Arsip extends MY_Controller
             return;
         }
 
-        if (empty($_FILES['berkas']['name'])) {
+        $fileField = !empty($_FILES['berkas']['name']) ? 'berkas' : 'dokumen';
+        if (empty($_FILES[$fileField]['name'])) {
             $this->session->set_flashdata('error', 'Pilih berkas yang ingin diunggah.');
             redirect('arsip');
             return;
@@ -123,16 +143,16 @@ class Arsip extends MY_Controller
             'file_ext_tolower' => TRUE,
         ]);
 
-        if (!$this->upload->do_upload('berkas')) {
+        if (!$this->upload->do_upload($fileField)) {
             $this->session->set_flashdata('error', 'Gagal mengunggah berkas: ' . strip_tags($this->upload->display_errors('', '')));
             redirect('arsip');
             return;
         }
 
-        $up       = $this->upload->data();
-        $fullPath = (string) ($up['full_path'] ?? '');
-        $relPath  = $relDir . (string) ($up['file_name'] ?? '');
-        $sha256   = ($fullPath !== '' && is_file($fullPath)) ? (hash_file('sha256', $fullPath) ?: '') : '';
+        $up        = $this->upload->data();
+        $fullPath  = (string) ($up['full_path'] ?? '');
+        $relPath   = $relDir . (string) ($up['file_name'] ?? '');
+        $sha256    = ($fullPath !== '' && is_file($fullPath)) ? (hash_file('sha256', $fullPath) ?: '') : '';
         $sizeBytes = ($fullPath !== '' && is_file($fullPath))
             ? (int) filesize($fullPath)
             : (int) round(((float) ($up['file_size'] ?? 0)) * 1024);
@@ -155,5 +175,10 @@ class Arsip extends MY_Controller
         }
 
         redirect('arsip');
+    }
+
+    public function upload()
+    {
+        $this->store();
     }
 }

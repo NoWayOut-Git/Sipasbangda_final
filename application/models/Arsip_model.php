@@ -1,11 +1,11 @@
-<?php 
+<?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property CI_DB_query_builder|CI_DB_postgre_driver $db
  * @property Audit_log $Audit_log
  */
-//ambil daftar arsip surat masuk
+// ambil daftar arsip surat masuk
 class Arsip_model extends CI_Model
 {
     const JENIS_VALID = ['SURAT_MASUK', 'SURAT_KELUAR', 'MONITORING'];
@@ -204,7 +204,7 @@ class Arsip_model extends CI_Model
                    sm.asal_nama::text,
                    NULL::text
             FROM monitoring_update_files f
-            JOIN monitoring_updates mu ON mu.id = NULLIF(regexp_replace(f.monitoring_update_id::text, '\D', '', 'g'), '')::smallint
+            JOIN monitoring_updates mu ON mu.id = NULLIF(regexp_replace(f.monitoring_update_id::text, '\D', '', 'g'), '')::bigint
             JOIN disposisi_tujuan dt ON dt.id = mu.disposisi_tujuan_id
             JOIN units u ON u.id = dt.unit_id
             JOIN disposisi d ON d.id = dt.disposisi_id
