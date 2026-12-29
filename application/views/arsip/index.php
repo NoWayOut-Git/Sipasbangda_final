@@ -490,11 +490,8 @@ $tabUrl = function ($key) use ($keep) {
                         </td>
 
                         <td>
-                            <a class="action-link" href="<?= site_url(
-                                       'arsip/download/' .
-                                       rawurlencode($f['tipe']) . '/' .
-                                       (int) $f['file_id']
-                                   ) ?>">
+                            <a class="action-link" target="_blank"
+                               href="<?= site_url('file_download?type=' . rawurlencode($f['tipe']) . '&id=' . (int) $f['file_id']) ?>">
                                 Unduh
                             </a>
                         </td>

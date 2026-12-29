@@ -6,6 +6,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property CI_Input $input
  * @property CI_Loader $load
  * @property Monitoring_model $monitoring_model
+ * @property CI_Session $session
+ * @property Audit_log $Audit_log
  */
 class Monitoring extends MY_Controller
 {
@@ -99,6 +101,63 @@ class Monitoring extends MY_Controller
         ];
 
         $this->render('monitoring_riwayat', $data);
+    }
+
+    // Simpan hasil edit dari modal "Edit Catatan Riwayat"
+    public function update_riwayat()
+    {
+        if (!$this->session->userdata('logged_in')) {
+            redirect('auth');
+            return;
+        }
+        if ($this->input->method() !== 'post') {
+            redirect('monitoring/riwayat');
+            return;
+        }
+
+        $jenis  = (string) $this->input->post('jenis_kode', TRUE);
+        $id     = (int) $this->input->post('entry_id', TRUE);
+        $isi    = trim((string) $this->input->post('isi_perkembangan'));
+        $status = (string) $this->input->post('status_baru', TRUE);
+        $waktu  = strtotime((string) $this->input->post('waktu_catat', TRUE));
+        $batas  = trim((string) $this->input->post('batas_waktu', TRUE));
+
+        $statusValid = ['BELUM_DIDISTRIBUSIKAN', 'DIDISTRIBUSIKAN', 'DITERIMA', 'DALAM_PROSES', 'MENUNGGU_VERIFIKASI', 'SELESAI', 'DITUTUP', 'DIBATALKAN'];
+
+        if ($id <= 0 || $isi === ''
+            || ($jenis !== 'SURAT_KELUAR' && !in_array($status, $statusValid, TRUE))
+            || ($jenis !== 'DISPOSISI_TUJUAN' && !$waktu)) {
+            show_error('Data riwayat belum lengkap atau tidak valid.', 400);
+        }
+
+        $this->load->model('Audit_log');
+        $this->db->trans_begin();
+        try {
+            $hasil = $this->monitoring_model->edit_riwayat(
+                $jenis,
+                $id,
+                $waktu ? date('Y-m-d H:i:s', $waktu) : NULL,
+                $isi,
+                $status,
+                $batas !== '' ? $batas : NULL
+            );
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new RuntimeException('Gagal menyimpan ke database.');
+            }
+            $this->db->trans_commit();
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            show_error($e->getMessage(), 500);
+        }
+
+        $this->Audit_log->log($hasil['action'], $hasil['entity'], $id, $hasil['new'], $hasil['old']);
+
+        // Kembali ke halaman riwayat dengan filter yang sama
+        redirect('monitoring/riwayat?' . http_build_query([
+            'jenis' => (string) $this->input->post('filter_jenis', TRUE),
+            'q'     => (string) $this->input->post('filter_q', TRUE),
+        ]));
     }
 
     private function _getSmTargets(string $q, string $filterStatus, int $filterUnit): array

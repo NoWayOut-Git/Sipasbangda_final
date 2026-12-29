@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * @property CI_DB_query_builder|CI_DB_postgre_driver $db
  */
-class File extends CI_Model {
+class File_model extends CI_Model {
 
     // Cari berkas untuk surat masuk / keluar, belum dihapus
     const JENIS = ['SURAT_MASUK', 'SURAT_KELUAR', 'MONITORING'];
@@ -117,13 +117,14 @@ class File extends CI_Model {
     public function resolve_path($storage_path, $uploads_base)
     {
         $relative = (string) $storage_path;
-        if (strpos($relative, 'storage/uploads/') !== 0 || strpos($relative, '..') !== FALSE || strpos($relative, '\\') !== FALSE) {
+        // Folder yang boleh dibaca: 'uploads' dan folder upload lama. Folder lain (mis. backups) tetap ditolak.
+        if (!preg_match('#^storage/(uploads|surat_masuk|surat_keluar|disposisi)/(.+)$#', $relative, $m)
+            || strpos($relative, '..') !== FALSE || strpos($relative, '\\') !== FALSE) {
             return NULL;
         }
 
-        $base = realpath($uploads_base);
-        // Bagian setelah 'storage/uploads/' dipetakan ke folder unggahan
-        $path = $base ? realpath($base . DIRECTORY_SEPARATOR . substr($relative, strlen('storage/uploads/'))) : FALSE;
+        $base = realpath(dirname($uploads_base) . DIRECTORY_SEPARATOR . $m[1]);
+        $path = $base ? realpath($base . DIRECTORY_SEPARATOR . $m[2]) : FALSE;
 
         if (!$base || !$path || strpos($path, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($path)) {
             return NULL;
